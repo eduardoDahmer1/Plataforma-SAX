@@ -22,6 +22,8 @@ use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PalaceAdminController;
 use App\Http\Controllers\Admin\PaymentMethodController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\ActivityController as AdminActivityController;
 use App\Http\Controllers\Admin\ProductControllerAdmin;
 use App\Http\Controllers\Admin\ProductFeedController as AdminProductFeedController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
@@ -142,7 +144,7 @@ Route::get('/bistro', [CafeBistroController::class, 'index'])->name('cafe_bistro
 Route::get('/bistro/{location}', [CafeBistroController::class, 'show'])
     ->whereIn('location', ['pedro-juan-caballero', 'asuncion'])
     ->name('cafe_bistro.show');
-Route::post('/newsletter', [HomeController::class, 'storeNewsletter'])->middleware('throttle:10,1')->name('newsletter.store');
+Route::post('/newsletter', [HomeController::class, 'storeNewsletter'])->middleware('throttle:newsletter-forms')->name('newsletter.store');
 Route::get('/categorias-gerais', [AllCategoriesController::class, 'index'])->middleware('throttle:catalog')->name('all-categories.index');
 Route::redirect('/produtos', '/search')->name('produtos.index');
 Route::get('/produto/{id_or_slug}', [ProductController::class, 'show'])->name('produto.show');
@@ -167,7 +169,7 @@ Route::get('/blogs', [BlogController::class, 'index'])->name('blogs.index');
 Route::get('/blogs/ajax-search', [BlogController::class, 'ajaxSearch'])->middleware('throttle:content-search')->name('blogs.ajax-search');
 Route::get('/blogs/{slug}', [BlogController::class, 'show'])->name('blogs.show');
 Route::get('/contato', [ContactController::class, 'showForm'])->name('contact.form');
-Route::post('/contato', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contato', [ContactController::class, 'store'])->middleware('throttle:contact-forms')->name('contact.store');
 Route::get('/guia-de-atendimento', [ContactGuideController::class, 'show'])->name('contact.guide');
 Route::redirect('/guia-de-atendimento-2', '/guia-de-atendimento', 301)->name('contact.guide.alternative');
 Route::get('/politicas', [PolicyController::class, 'index'])->name('policies.index');
@@ -282,8 +284,11 @@ Route::post('/ajuda-carrinho/{token}', [\App\Http\Controllers\AbandonedCartFeedb
     ->middleware('throttle:10,1')
     ->name('abandoned-cart.feedback.store');
 
-Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(function () {
+Route::prefix('admin')->middleware(['auth', 'admin', 'admin.audit'])->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
+    Route::get('/meu-perfil', [AdminProfileController::class, 'show'])->name('profile.show');
+    Route::put('/meu-perfil', [AdminProfileController::class, 'update'])->name('profile.update');
+    Route::get('/atividades', [AdminActivityController::class, 'index'])->name('activities.index');
     Route::get('/dashboard/pedidos', [DashboardController::class, 'orders'])->name('dashboard.orders');
     Route::get('/dashboard/integracao', [DashboardController::class, 'integration'])->name('dashboard.integration');
     Route::get('/dashboard/usuarios', [DashboardController::class, 'users'])->name('dashboard.users');
@@ -460,6 +465,8 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::post('orders/{order}/rendix-refund', [OrderController::class, 'refundRendix'])
         ->name('orders.rendix-refund');
     Route::resource('clients', ClientController::class)->only(['index', 'show']);
+    Route::get('clients/{client}/orders', [ClientController::class, 'orders'])->name('clients.orders');
+    Route::get('clients/{client}/abandoned-carts', [ClientController::class, 'abandonedCarts'])->name('clients.abandoned-carts');
     Route::resource('abandoned-carts', \App\Http\Controllers\Admin\AbandonedCartControllerAdmin::class)
         ->parameters(['abandoned-carts' => 'abandonedCart'])
         ->only(['index', 'show']);

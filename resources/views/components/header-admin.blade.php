@@ -16,6 +16,8 @@
         request()->routeIs('admin.orders.*') => 'Pedidos',
         request()->routeIs('admin.clients.*', 'admin.users.*') => 'Clientes e usuários',
         request()->routeIs('admin.abandoned-carts.*') => 'Carrinhos abandonados',
+        request()->routeIs('admin.profile.*') => 'Meu perfil',
+        request()->routeIs('admin.activities.*') => 'Histórico de atividades',
         request()->routeIs('admin.blogs.*', 'admin.blog-categories.*') => 'Conteúdo do blog',
         request()->routeIs('admin.contatos.*', 'admin.contacts.*', 'admin.emails.*', 'admin.email-templates.*') => 'Contatos',
         request()->routeIs('admin.contact-guide.*') => 'Guia de atendimento',
@@ -52,6 +54,10 @@
         </div>
 
         <div class="sax-admin-topbar__actions">
+            <a href="{{ route('admin.profile.show') }}" class="sax-admin-store-link" title="Abrir meu perfil">
+                <x-user-avatar :user="auth()->user()" :size="30" />
+                <span>Meu perfil</span>
+            </a>
             <a href="{{ route('home') }}" class="sax-admin-store-link">
                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                 <span>Ir para a loja</span>

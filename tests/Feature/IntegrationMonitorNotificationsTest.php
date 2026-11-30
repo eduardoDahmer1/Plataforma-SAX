@@ -18,7 +18,8 @@ class IntegrationMonitorNotificationsTest extends TestCase
     public function test_failed_integration_only_sends_an_email_after_24_hours(): void
     {
         Mail::fake();
-        $admin = User::factory()->create(['user_type' => 1]);
+        $admin = User::factory()->create(['user_type' => User::TYPE_ADMIN_MASTER]);
+        $customer = User::factory()->create(['user_type' => User::TYPE_CUSTOMER]);
         $failureAt = now();
 
         $service = app(IntegrationMonitorService::class);
@@ -44,9 +45,16 @@ class IntegrationMonitorNotificationsTest extends TestCase
                 && $mail->type === 'integration_failed'
                 && $mail->details['error_code'] === 'catalog_timeout';
         });
+        Mail::assertNotSent(IntegrationAlertMail::class, function (IntegrationAlertMail $mail) use ($customer) {
+            return $mail->hasTo($customer->email);
+        });
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $admin->id,
+            'type' => 'integration_failed',
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $customer->id,
             'type' => 'integration_failed',
         ]);
     }

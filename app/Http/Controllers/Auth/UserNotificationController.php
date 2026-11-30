@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class UserNotificationController extends Controller
@@ -17,6 +17,8 @@ class UserNotificationController extends Controller
         if ((int) $notification->user_id !== (int) auth()->id()) {
             abort(404);
         }
+
+        abort_unless($notification->isVisibleToCustomer(), 404);
 
         if (is_null($notification->read_at)) {
             $notification->update(['read_at' => now()]);
@@ -42,7 +44,10 @@ class UserNotificationController extends Controller
     {
         abort_if(auth()->user()->isAdmin(), 403);
 
-        $updated = auth()->user()->adminNotifications()->whereNull('read_at')->update(['read_at' => now()]);
+        $updated = auth()->user()->adminNotifications()
+            ->visibleToCustomers()
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         if ($request->expectsJson()) {
             return response()->json([

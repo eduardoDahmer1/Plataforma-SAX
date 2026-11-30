@@ -31,11 +31,28 @@
         </div>
     @endif
 
-    <form action="{{ route('user.profile.update') }}" method="POST" class="sax-premium-form card border-0 shadow-sm rounded-4 p-4 p-md-5" data-address-form>
+    <form action="{{ route('user.profile.update') }}" method="POST" enctype="multipart/form-data" class="sax-premium-form card border-0 shadow-sm rounded-4 p-4 p-md-5" data-address-form>
         @csrf
         @method('PUT')
 
         <div class="row g-4">
+            <div class="col-12">
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 border rounded-3 p-3 bg-light">
+                    <x-user-avatar :user="$user" :size="96" />
+                    <div class="flex-grow-1">
+                        <label for="profile_photo" class="sax-label mb-1">Foto de perfil</label>
+                        <input id="profile_photo" type="file" name="profile_photo" class="form-control sax-input" accept="image/jpeg,image/png,image/webp">
+                        <small class="text-muted d-block mt-1">JPG, PNG ou WebP de até 5 MB. A foto será centralizada, recortada em 1:1 e otimizada automaticamente.</small>
+                        @if($user->profile_photo_path)
+                            <label class="form-check mt-2 mb-0">
+                                <input class="form-check-input" type="checkbox" name="remove_profile_photo" value="1">
+                                <span class="form-check-label small">Remover a foto atual</span>
+                            </label>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             <div class="col-md-6 mb-3">
                 <label class="sax-label">{{ __('messages.nome_completo') }}</label>
                 <input type="text" name="name" class="form-control sax-input" value="{{ old('name', auth()->user()->name) }}" required>

@@ -39,7 +39,7 @@
             </div>
 
             <div class="sax-account-rail__account">
-                <span class="sax-account-rail__avatar">{{ mb_strtoupper(mb_substr(auth()->user()?->name ?: 'U', 0, 1)) }}</span>
+                <x-user-avatar :user="auth()->user()" :size="42" />
                 <span>
                     <strong>{{ auth()->user()?->name }}</strong>
                     <small>{{ auth()->user()?->email }}</small>
@@ -112,7 +112,7 @@
         <div class="offcanvas-body p-0 sax-user-drawer-body">
             <div class="drawer-auth-section sax-user-drawer-account">
                 <a href="{{ route('user.dashboard') }}" class="drawer-user-summary">
-                    <span class="user-avatar">{{ mb_strtoupper(mb_substr(auth()->user()?->name ?: 'U', 0, 1)) }}</span>
+                    <x-user-avatar :user="auth()->user()" :size="42" />
                     <span class="drawer-user-copy">
                         <small>{{ __('messages.ola') }}</small>
                         <strong>{{ auth()->user()?->name }}</strong>

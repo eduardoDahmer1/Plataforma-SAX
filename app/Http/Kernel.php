@@ -54,6 +54,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'admin' => \App\Http\Middleware\CheckAdmin::class,
+        'admin.audit' => \App\Http\Middleware\RecordAdminActivity::class,
         'cliente' => \App\Http\Middleware\EnsureUserIsClient::class,
         'catalog.healthy' => \App\Http\Middleware\EnsureCatalogIntegrationHealthy::class,
         'store.feature' => \App\Http\Middleware\EnsureStoreFeatureEnabled::class,

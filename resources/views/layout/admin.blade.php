@@ -24,13 +24,13 @@
                 @include('admin.menu-lateral', ['menuInstance' => 'desktop'])
             </div>
 
-            <div class="sax-admin-rail__account">
-                <span class="sax-admin-rail__avatar"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+            <a href="{{ route('admin.profile.show') }}" class="sax-admin-rail__account text-decoration-none" title="Abrir meu perfil">
+                <x-user-avatar :user="auth()->user()" :size="38" />
                 <span>
                     <strong>{{ auth()->user()?->name }}</strong>
                     <small>{{ auth()->user()?->isMasterAdmin() ? 'Admin Master' : 'Admin / Editor' }}</small>
                 </span>
-            </div>
+            </a>
         </aside>
 
         <div class="sax-admin-workspace">
@@ -71,8 +71,8 @@
         </div>
         <div class="admin-drawer-body">
             <div class="drawer-auth-section admin-drawer-account">
-                <a href="{{ route('admin.index') }}" class="drawer-user-summary">
-                    <span class="user-avatar"><i class="fa-solid fa-user-shield"></i></span>
+                <a href="{{ route('admin.profile.show') }}" class="drawer-user-summary">
+                    <x-user-avatar :user="auth()->user()" :size="42" />
                     <span class="drawer-user-copy">
                         <small>{{ __('messages.ola') }}</small>
                         <strong>{{ auth()->user()?->name }}</strong>

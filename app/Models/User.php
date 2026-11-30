@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection $favoriteProducts
@@ -51,6 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'district',     // Adicionado
         'complement',   // Adicionado
         'country',      // Adicionado/Ajustado
+        'profile_photo_path',
     ];
 
     protected $hidden = [
@@ -137,6 +139,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return Str::is([
             'admin.index',
+            'admin.profile.*',
+            'admin.activities.*',
             'admin.dashboard.integration',
             'admin.products.*',
             'admin.catalog-attributes.*',
@@ -225,6 +229,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function productReviews(): HasMany
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    public function adminActivities(): HasMany
+    {
+        return $this->hasMany(AdminActivity::class, 'admin_id');
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        return $this->profile_photo_path
+            ? Storage::disk('public')->url($this->profile_photo_path)
+            : null;
     }
 
     public function cupons()

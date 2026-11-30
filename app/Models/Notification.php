@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,36 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Notification extends Model
 {
     use HasFactory;
+
+    /**
+     * Tipos que pertencem exclusivamente ao painel administrativo.
+     *
+     * Esta lista também funciona como uma barreira de segurança para impedir
+     * que um registro associado ao usuário errado seja exibido na área do cliente.
+     */
+    public const ADMIN_ONLY_TYPES = [
+        'new_order',
+        'order_processing',
+        'order_shipped',
+        'order_completed',
+        'order_canceled',
+        'deposit_receipt',
+        'payment_paid',
+        'payment_failed',
+        'payment_refunded',
+        'rendix_refund_request',
+        'checkout_error',
+        'high_value_abandoned_cart',
+        'abandoned_cart_feedback',
+        'new_user',
+        'new_contact',
+        'new_resume',
+        'low_stock',
+        'out_of_stock',
+        'integration_failed',
+        'integration_stale',
+        'integration_recovered',
+    ];
 
     protected $fillable = [
         'user_id',
@@ -30,6 +61,16 @@ class Notification extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function scopeVisibleToCustomers(Builder $query): Builder
+    {
+        return $query->whereNotIn('type', self::ADMIN_ONLY_TYPES);
+    }
+
+    public function isVisibleToCustomer(): bool
+    {
+        return ! in_array($this->type, self::ADMIN_ONLY_TYPES, true);
     }
 
     public function translatedTitle(): string

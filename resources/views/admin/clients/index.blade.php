@@ -98,9 +98,7 @@
                                 title="{{ $bulkEligible ? 'Selecionar usuário' : 'Contas administrativas ou com pedidos são protegidas' }}"
                                 aria-label="Selecionar {{ $user->name }}">
                         @endif
-                        <div class="admin-client-card__avatar me-3">
-                            {{ substr($user->name, 0, 1) }}
-                        </div>
+                        <x-user-avatar :user="$user" :size="48" class="me-3" />
                         <div>
                             <span class="d-block fw-bold text-dark text-break">{{ $user->name }}</span>
                             <span class="small text-muted text-break">{{ $user->email }}</span>

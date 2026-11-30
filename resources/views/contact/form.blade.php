@@ -134,6 +134,7 @@
                 <div class="contact-grid">
                     <form action="{{ route('contact.store') }}" method="POST" id="contactForm" enctype="multipart/form-data" class="sax-form">
                         @csrf
+                        <x-public-form-protection context="contact" />
                         <input type="hidden" name="contact_type" id="contact_type" value="{{ $isOtica ? 4 : old('contact_type', 1) }}">
 
                         <div class="row g-3 g-md-4">

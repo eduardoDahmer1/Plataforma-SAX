@@ -17,6 +17,7 @@
         <div class="form-wrapper">
             <form class="newsletter-form" action="{{ route('newsletter.store') }}" method="POST">
                 @csrf
+                <x-public-form-protection context="newsletter" />
                 <input type="hidden" name="contact_type" value="3">
                 <input type="hidden" name="name" value="Newsletter Subscriber">
                 <input type="email" name="email" placeholder="{{ __('messages.seu_email') }}" required>

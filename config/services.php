@@ -102,4 +102,8 @@ return [
         'minimum_fill_seconds' => (int) env('REGISTRATION_MINIMUM_FILL_SECONDS', 2),
     ],
 
+    'contact_forms' => [
+        'minimum_fill_seconds' => (int) env('CONTACT_FORM_MINIMUM_FILL_SECONDS', 3),
+    ],
+
 ];

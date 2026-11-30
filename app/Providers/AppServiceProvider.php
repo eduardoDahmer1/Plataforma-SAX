@@ -220,10 +220,17 @@ class AppServiceProvider extends ServiceProvider
                 ]);
             }
 
-            $persistedUnreadCount = $customer->adminNotifications()->whereNull('read_at')->count();
+            $persistedUnreadCount = $customer->adminNotifications()
+                ->visibleToCustomers()
+                ->whereNull('read_at')
+                ->count();
 
             $view->with([
-                'customerNotifications' => $customer->adminNotifications()->latest()->limit(30)->get(),
+                'customerNotifications' => $customer->adminNotifications()
+                    ->visibleToCustomers()
+                    ->latest()
+                    ->limit(30)
+                    ->get(),
                 'customerOperationalAlerts' => $operationalAlerts,
                 'customerPersistedUnreadNotificationsCount' => $persistedUnreadCount,
                 'customerUnreadNotificationsCount' => $persistedUnreadCount,

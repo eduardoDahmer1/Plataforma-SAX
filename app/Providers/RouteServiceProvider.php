@@ -106,6 +106,42 @@ class RouteServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('contact-forms', function (Request $request) {
+            $visitor = $this->visitorIp($request);
+            $email = mb_strtolower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinutes(10, 4)
+                    ->by('contact-form:ip:'.$visitor)
+                    ->response(fn (Request $request, array $headers) => back()
+                        ->withHeaders($headers)
+                        ->withErrors(['contact' => __('messages.contact_form_validation_title')])),
+                Limit::perHour(3)
+                    ->by('contact-form:email:'.hash('sha256', $email))
+                    ->response(fn (Request $request, array $headers) => back()
+                        ->withHeaders($headers)
+                        ->withErrors(['contact' => __('messages.contact_form_validation_title')])),
+            ];
+        });
+
+        RateLimiter::for('newsletter-forms', function (Request $request) {
+            $visitor = $this->visitorIp($request);
+            $email = mb_strtolower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinutes(10, 5)
+                    ->by('newsletter-form:ip:'.$visitor)
+                    ->response(fn (Request $request, array $headers) => back()
+                        ->withHeaders($headers)
+                        ->withErrors(['email' => __('messages.contact_form_validation_title')])),
+                Limit::perDay(2)
+                    ->by('newsletter-form:email:'.hash('sha256', $email))
+                    ->response(fn (Request $request, array $headers) => back()
+                        ->withHeaders($headers)
+                        ->withErrors(['email' => __('messages.contact_form_validation_title')])),
+            ];
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
@@ -114,5 +150,12 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
         });
+    }
+
+    private function visitorIp(Request $request): string
+    {
+        $cloudflareIp = trim((string) $request->header('CF-Connecting-IP'));
+
+        return filter_var($cloudflareIp, FILTER_VALIDATE_IP) ? $cloudflareIp : (string) $request->ip();
     }
 }

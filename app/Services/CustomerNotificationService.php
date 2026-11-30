@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,9 @@ class CustomerNotificationService
         try {
             $customer = $user instanceof User ? $user : User::find($user);
 
-            if (! $customer || $customer->isAdmin()) {
+            if (! $customer
+                || $customer->isAdmin()
+                || in_array($type, Notification::ADMIN_ONLY_TYPES, true)) {
                 return;
             }
 

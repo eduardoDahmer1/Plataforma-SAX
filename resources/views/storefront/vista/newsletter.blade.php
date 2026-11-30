@@ -4,6 +4,7 @@
         <p>{{ $sectionContent['description'] ?: 'Regístrate para recibir promociones, novedades personalizadas y actualizaciones de inventario.' }}</p>
         <form action="{{ route('newsletter.store') }}" method="POST">
             @csrf
+            <x-public-form-protection context="newsletter" />
             <input type="hidden" name="contact_type" value="3"><input type="hidden" name="name" value="Newsletter Subscriber">
             <input type="email" name="email" placeholder="Tu correo electrónico" required>
             <button type="submit">Suscríbete</button>

@@ -10,11 +10,14 @@ use App\Models\Category;
 use App\Models\Contact;
 use App\Models\Generalsetting;
 use App\Models\HomeBanner;
+use App\Rules\DeliverableContactEmail;
+use App\Services\ContactFormProtectionService;
 use App\Services\DailyMostViewedProducts;
 use App\Services\StorefrontLayoutService;
 use App\Services\VisibleCatalogProductsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
 
 class HomeController extends Controller
 {
@@ -169,20 +172,33 @@ class HomeController extends Controller
         ]);
     }
 
-    public function storeNewsletter(Request $request)
+    public function storeNewsletter(Request $request, ContactFormProtectionService $protection)
     {
-        $request->validate([
-            'email' => 'required|email|max:255',
-            'contact_type' => 'required',
-            'name' => 'required',
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
+        if ($protectionError = $protection->validationError($request, 'newsletter')) {
+            return back()->withErrors(['email' => $protectionError])->withInput();
+        }
+
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email:rfc', 'max:255', new DeliverableContactEmail],
+            'contact_type' => ['required', 'integer', 'in:3'],
+            'name' => ['required', 'string', 'in:Newsletter Subscriber'],
         ]);
 
-        Contact::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'contact_type' => $request->contact_type,
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput();
+        }
+
+        $validated = $validator->validated();
+        Contact::query()->firstOrCreate([
+            'email' => $validated['email'],
+            'contact_type' => 3,
+        ], [
+            'name' => 'Newsletter Subscriber',
             'message' => 'Inscrição na Newsletter',
         ]);
+        $protection->consume($request);
 
         return redirect()->back()->with('success', 'Inscrição realizada com sucesso!');
     }

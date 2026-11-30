@@ -17,6 +17,7 @@ use App\Rules\CustomerDocumentRule;
 use App\Support\CustomerDocument;
 use App\Support\CountrySupport;
 use App\Services\Dhl\DhlProductMeasurementEstimator;
+use App\Services\ProfilePhotoService;
 
 class UserController extends Controller
 {
@@ -54,7 +55,7 @@ class UserController extends Controller
         return view('users.profile', compact('user'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, ProfilePhotoService $photos)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
@@ -96,6 +97,8 @@ class UserController extends Controller
             'cep' => 'nullable|string|max:20',
             'phone_country' => ['nullable', 'string', 'regex:/^\d{1,6}$/'],
             'phone_number' => ['nullable', 'string', 'regex:/^[0-9\s()+\-]{7,20}$/'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'remove_profile_photo' => ['nullable', 'boolean'],
         ]);
 
         // 2. Coleta os dados básicos
@@ -133,6 +136,12 @@ class UserController extends Controller
         try {
             $user->update($data);
 
+            if ($request->boolean('remove_profile_photo')) {
+                $photos->remove($user);
+            } elseif ($request->hasFile('profile_photo')) {
+                $photos->replace($user, $request->file('profile_photo'));
+            }
+
             if (
                 filled($data['address'] ?? null)
                 && filled($data['number'] ?? null)
@@ -161,10 +170,14 @@ class UserController extends Controller
             }
 
             return back()->with('success', 'Perfil atualizado com sucesso!');
-        } catch (\Exception $e) {
-            // Retorna o erro exato do SQL se a migration ainda não tiver sido aplicada ou falhar
+        } catch (\Throwable $exception) {
+            Log::error('Não foi possível atualizar o perfil do usuário.', [
+                'user_id' => $user->id,
+                'exception' => $exception->getMessage(),
+            ]);
+
             return back()
-                ->withErrors(['msg' => 'Erro no banco: ' . $e->getMessage()])
+                ->withErrors(['msg' => 'Não foi possível atualizar o perfil agora. Tente novamente.'])
                 ->withInput();
         }
     }

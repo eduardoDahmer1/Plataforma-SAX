@@ -45,6 +45,11 @@
         </a>
         @endif
 
+        <a href="{{ route('admin.activities.index') }}" class="sax-nav-item {{ request()->routeIs('admin.activities.*') ? 'active' : '' }}">
+            <div class="nav-icon-box bg-soft-info"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <span class="nav-text">Atividades dos administradores</span>
+        </a>
+
         {{-- Catálogos --}}
         <div class="nav-group">
             <a class="sax-nav-item has-collapse {{ $catalogosOpen ? '' : 'collapsed' }} {{ $catalogosOpen ? 'active' : '' }}" data-bs-toggle="collapse" href="#menuCatalogos{{ $menuSuffix }}" aria-expanded="{{ $catalogosOpen ? 'true' : 'false' }}">

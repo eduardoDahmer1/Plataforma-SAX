@@ -40,11 +40,34 @@ class ClientController extends Controller
         return view('admin.clients.index', compact('users', 'userCount', 'perPage'));
     }
 
-    public function show($id)
+    public function show(User $client)
     {
-        $client = User::with(['orders' => fn ($q) => $q->latest(), 'orders.items', 'orders.cupon', 'abandonedCarts' => fn ($q) => $q->latest('abandoned_at')])
-            ->findOrFail($id);
+        $client->loadCount(['orders', 'abandonedCarts'])
+            ->loadSum([
+                'orders as paid_orders_total' => fn ($query) => $query->where('payment_status', 'paid'),
+            ], 'total')
+            ->loadSum('orders as orders_discount_total', 'discount')
+            ->loadMax('orders as last_order_at', 'created_at');
 
         return view('admin.clients.show', compact('client'));
+    }
+
+    public function orders(User $client)
+    {
+        $orders = $client->orders()
+            ->with('cupon:id,codigo')
+            ->latest()
+            ->paginate(10);
+
+        return view('admin.clients.partials.orders', compact('client', 'orders'));
+    }
+
+    public function abandonedCarts(User $client)
+    {
+        $carts = $client->abandonedCarts()
+            ->latest('abandoned_at')
+            ->paginate(10);
+
+        return view('admin.clients.partials.abandoned-carts', compact('client', 'carts'));
     }
 }

@@ -27,6 +27,8 @@ class AdminRoleAccessTest extends TestCase
         $this->assertFalse($editor->canShop());
         $this->assertTrue($editor->isAdminEditor());
         $this->assertTrue($editor->canAccessAdminRoute('admin.index'));
+        $this->assertTrue($editor->canAccessAdminRoute('admin.profile.show'));
+        $this->assertTrue($editor->canAccessAdminRoute('admin.activities.index'));
         $this->assertTrue($editor->canAccessAdminRoute('admin.products.edit'));
         $this->assertTrue($editor->canAccessAdminRoute('admin.dashboard.integration'));
         $this->assertTrue($editor->canAccessAdminRoute('admin.products.ai-batches.index'));

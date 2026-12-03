@@ -100,7 +100,7 @@
             $groups = [
                 'Fluxo de compra' => [
                     ['cart_enabled', 'Carrinho', 'Permite abrir e administrar a sacola. Desativado, também bloqueia novas inclusões e o acesso ao checkout.', 'fa-bag-shopping', 'danger'],
-                    ['checkout_enabled', 'Checkout', 'Permite iniciar e concluir novos pedidos. Os itens já existentes permanecem guardados no carrinho.', 'fa-lock', 'warning'],
+                    ['checkout_enabled', 'Checkout', 'Permite iniciar e concluir novos pedidos mesmo com a integração do catálogo indisponível, respeitando o estoque e as formas de pagamento habilitadas. Desativado, mantém os itens no carrinho.', 'fa-lock', 'warning'],
                     ['add_to_cart_enabled', 'Botão Adicionar ao carrinho', 'Permite incluir produtos. Quando desligado, o produto exibe apenas a consulta pelo WhatsApp.', 'fa-cart-plus', 'primary'],
                     ['whatsapp_enabled', 'Compra/consulta por WhatsApp', 'Mantém disponíveis as ações comerciais direcionadas ao WhatsApp.', 'fa-whatsapp', 'success', true],
                 ],

@@ -156,13 +156,14 @@ class CheckoutPauseCartTest extends TestCase
             ->assertJson(['code' => 'store_feature_disabled', 'feature' => 'checkout']);
     }
 
-    public function test_integration_failure_blocks_checkout_get_and_post_on_server(): void
+    public function test_enabled_checkout_reaches_validation_despite_integration_failure(): void
     {
         $this->setAvailability(true, false);
-        $this->get(route('checkout.index'))->assertRedirect(route('cart.view'))
-            ->assertSessionHas('catalog_purchase_blocked');
-        $this->postJson(route('checkout.store'), [])->assertStatus(503)
-            ->assertJson(['code' => 'catalog_integration_unavailable']);
+        $this->instance(CatalogIntegrationAvailabilityService::class,
+            new CatalogIntegrationAvailabilityService(app(StoreControlService::class)));
+
+        $this->postJson(route('checkout.store'), [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'email', 'payment_method', 'accept_terms']);
     }
 
     public function test_whatsapp_creates_pending_order_with_product_and_admin_links(): void

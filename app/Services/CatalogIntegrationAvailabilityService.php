@@ -16,8 +16,8 @@ class CatalogIntegrationAvailabilityService
 
     /**
      * Fonte única para a disponibilidade comercial do catálogo.
-     * A expiração é calculada em cada requisição, para que o bloqueio de
-     * compras não dependa exclusivamente da próxima execução do scheduler.
+     * O checkout habilitado no controle da loja tem prioridade sobre falhas
+     * do integrador. O estado real permanece disponível para o painel.
      */
     public function status(): array
     {
@@ -27,9 +27,14 @@ class CatalogIntegrationAvailabilityService
 
         $status = $this->rawStatus();
         $temporaryTest = $this->storeControls->temporaryPurchaseTestStatus();
+        $status['actual_available'] = (bool) $status['available'];
+        $status['manual_checkout_enabled'] = $this->storeControls->enabled('checkout');
+
+        if ($status['manual_checkout_enabled']) {
+            $status['available'] = true;
+        }
 
         if ($temporaryTest['active']) {
-            $status['actual_available'] = (bool) $status['available'];
             $status['available'] = true;
             $status['temporary_test'] = true;
             $status['temporary_test_until'] = $temporaryTest['expires_at'];

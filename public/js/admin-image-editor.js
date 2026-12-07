@@ -946,7 +946,8 @@
             document.getElementById('photoPreviewBox')?.style.removeProperty('display');
         }
         var status = document.getElementById(input.dataset.editorStatus || '');
-        if (status) status.textContent = file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' MB';
+        if (status) status.textContent = file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' MB · Pendente de salvar — clique em “Salvar Alterações”.';
+        input.dispatchEvent(new CustomEvent('sax:images-changed', { bubbles: true }));
     }
 
     function openSingle(input, runAutomatic) {
@@ -998,6 +999,7 @@
         var transfer = new DataTransfer();
         this.files.forEach(function (file) { transfer.items.add(file); });
         this.input.files = transfer.files;
+        this.input.dispatchEvent(new CustomEvent('sax:images-changed', { bubbles: true }));
     };
 
     GalleryManager.prototype.render = function () {
@@ -1018,7 +1020,7 @@
         this.preview.style.display = (this.files.length || this.existingCount()) ? '' : 'none';
         var total = this.existingCount() + this.files.length;
         if (this.counter) {
-            if (this.counter.id === 'gallerySelectionCount') this.counter.textContent = this.files.length ? this.files.length + ' nova(s) imagem(ns) selecionada(s)' : 'Nenhuma nova imagem selecionada';
+            if (this.counter.id === 'gallerySelectionCount') this.counter.textContent = this.files.length ? this.files.length + ' nova(s) imagem(ns) pendente(s) de salvar — clique em “Salvar Alterações”.' : 'Nenhuma nova imagem selecionada';
             else this.counter.textContent = total;
         }
     };

@@ -61,6 +61,12 @@
         </details>
 
         <div id="productEditFeedback" class="d-none"></div>
+        <x-admin.alert />
+        @if ($errors->any() || session('error'))
+            <div class="alert alert-warning" role="alert">
+                As alterações não foram salvas. Corrija os erros acima e selecione novamente as imagens antes de tentar salvar.
+            </div>
+        @endif
 
         @php
             $aiPreparation = $item->aiPreparation;
@@ -368,6 +374,9 @@
                          data-gallery-max="50" data-gallery-style="product" data-gallery-remove-name="gallery_remove[]"
                          data-editor-width="1080" data-editor-height="1080" data-editor-mode="contain"
                          data-editor-smart-subject="1">
+                        <div id="productImageSaveStatus" class="alert alert-warning py-2 d-none" role="status" aria-live="polite">
+                            Imagens pendentes de salvar. Clique em “Salvar Alterações” para confirmar o envio.
+                        </div>
                         <div class="row g-4">
                             <div class="col-md-6">
                                 <label for="photoInput" class="form-label text-bold">
@@ -399,7 +408,7 @@
                                         <div class="product-dropzone-icon"><i class="fas fa-cloud-arrow-up"></i></div>
                                         <strong>Arraste a foto principal aqui</strong>
                                         <span>ou clique para selecionar no computador</span>
-                                        <small id="photoSelectionStatus">JPG, PNG ou WEBP · máximo 10 MB</small>
+                                        <small id="photoSelectionStatus" aria-live="polite">{{ $item->photo ? 'Foto salva · ' : '' }}JPG, PNG ou WEBP · máximo 10 MB</small>
                                     </div>
                                     <div class="sax-image-editor__trigger-bar">
                                         <button type="button" class="btn btn-outline-dark btn-sm" data-image-editor-open-for="photoInput">
@@ -430,7 +439,7 @@
                                         <div class="product-dropzone-icon"><i class="fas fa-images"></i></div>
                                         <strong>Arraste várias imagens para a galeria</strong>
                                         <span>ou clique para selecionar no computador</span>
-                                        <small id="gallerySelectionCount">Nenhuma nova imagem selecionada</small>
+                                        <small id="gallerySelectionCount" aria-live="polite">Nenhuma nova imagem selecionada</small>
                                     </div>
 
                                     <div id="galleryPreview" class="product-gallery-preview mt-3" style="display:none;"></div>

@@ -1203,7 +1203,7 @@ document.addEventListener('DOMContentLoaded', function () {
         box.style.display = '';
         document.getElementById('productPhotoDropzone')?.classList.add('mt-3');
         var status = document.getElementById('photoSelectionStatus');
-        if (status) status.textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
+        if (status) status.textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB · Pendente de salvar — clique em “Salvar Alterações”.';
     });
 });
 
@@ -1724,6 +1724,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ]));
     }
     const initial = snapshot();
+    let submitting = false;
     window.saxProductAiContext = () => {
         const data = new FormData(form);
         const context = {};
@@ -1749,9 +1750,24 @@ document.addEventListener('DOMContentLoaded', function () {
         savebar?.classList.toggle('has-unsaved-changes', dirty);
         status.classList.toggle('text-warning', dirty);
         status.classList.toggle('text-muted', !dirty);
+        const pendingImages = Array.from(form.querySelectorAll('#photoInput, #galleryInput'))
+            .some(input => input.files?.length > 0)
+            || Boolean(form.querySelector('[name="gallery_remove[]"]'));
+        document.getElementById('productImageSaveStatus')?.classList.toggle('d-none', !pendingImages);
     }
     form.addEventListener('input', () => queueMicrotask(updateStatus));
     form.addEventListener('change', () => queueMicrotask(updateStatus));
+    form.addEventListener('sax:images-changed', () => queueMicrotask(updateStatus));
+    form.addEventListener('submit', function (event) {
+        submitting = true;
+        // Outro listener pode impedir o envio; nesse caso, mantenha o aviso ao sair.
+        queueMicrotask(() => { if (event.defaultPrevented) submitting = false; });
+    });
+    window.addEventListener('beforeunload', function (event) {
+        if (submitting || snapshot() === initial) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
     const timer = window.setInterval(updateStatus, 750);
     window.addEventListener('pagehide', () => window.clearInterval(timer), { once: true });
 

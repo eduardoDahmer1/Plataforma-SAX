@@ -16,7 +16,7 @@
         ];
 
         $images = [
-            ['field'=>'banner9','group'=>'home-editorial','title'=>'Coleção exclusiva','position'=>'Editorial fixo','description'=>'Imagem ao lado do texto de curadoria da home.','dimensions'=>'1400 × 1000 px','ratioLabel'=>'Proporção 7:5','file'=>$banners['banner9']??null,'link'=>$bannerLinks['banner9_link']??null,'linkField'=>'banner9_link','routeUpload'=>'admin.banner9.upload','routeDelete'=>'admin.banner9.delete'],
+            ['field'=>'banner9','group'=>'home-editorial','title'=>'Coleção exclusiva','position'=>'Editorial fixo','description'=>'Envie a fotografia horizontal original. A conversão para WebP mantém o enquadramento completo, sem recorte ou faixas adicionadas.','dimensions'=>'Até 2000 px no lado maior','ratioLabel'=>'Proporção original do arquivo','file'=>$banners['banner9']??null,'link'=>$bannerLinks['banner9_link']??null,'linkField'=>'banner9_link','routeUpload'=>'admin.banner9.upload','routeDelete'=>'admin.banner9.delete'],
 
             ['field'=>'header_image','group'=>'identity','title'=>'Logo Header','dimensions'=>'800 × 320 px','ratioLabel'=>'Fundo transparente','file'=>$webpImage??null,'routeUpload'=>'admin.header.upload','routeDelete'=>'admin.header.delete'],
             ['field'=>'logo_palace','group'=>'identity','title'=>'Logo SAX Palace','dimensions'=>'800 × 320 px','ratioLabel'=>'Fundo transparente','file'=>$logoPalace??null,'routeUpload'=>'admin.logopalace.upload','routeDelete'=>'admin.logopalace.delete'],

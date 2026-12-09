@@ -73,7 +73,9 @@
         const fallback = row?.querySelector('.home-section-copy label')?.textContent.trim() || key;
         return {
             title: value('sections[' + key + '][content][' + language + '][title]', fallback),
-            description: value('sections[' + key + '][content][' + language + '][description]', '')
+            description: value('sections[' + key + '][content][' + language + '][description]', ''),
+            eyebrow: value('sections[' + key + '][content][' + language + '][eyebrow]', ''),
+            buttonText: value('sections[' + key + '][content][' + language + '][button_text]', '')
         };
     }
 
@@ -165,10 +167,9 @@
                         return '<span class="home-preview-audience">' + media + '<span>' + escapeHtml(item.label) + '</span></span>';
                     }).join('') + '</span>';
             } else {
-                const tags = saxCategories.slice(0, 3).map(function (item) { return '<i>' + escapeHtml(item.label) + '</i>'; }).join('');
-                body = '<span class="home-preview-exclusive"><span><small>Curadoria SAX</small><strong>'
-                    + escapeHtml(content.title) + '</strong><em>' + escapeHtml(content.description) + '</em><span class="home-preview-exclusive__tags">'
-                    + tags + '</span></span><b></b></span>';
+                body = '<span class="home-preview-exclusive"><span><small>' + escapeHtml(content.eyebrow) + '</small><strong>'
+                    + escapeHtml(content.title) + '</strong><em>' + escapeHtml(content.description) + '</em><small>'
+                    + escapeHtml(content.buttonText) + '</small></span><b></b></span>';
             }
         } else if (['recent_products', 'most_viewed', 'featured_products'].includes(key)) {
             body = productBlock(content);
@@ -224,6 +225,8 @@
         const activeKeys = rows.map(function (row) { return row.dataset.sectionKey; }).filter(isEnabled);
         const categories = topCategoryItems(layout);
 
+        const editorialToggle = form.querySelector('[data-editorial-toggle]');
+        if (editorialToggle) editorialToggle.disabled = layout === 'sax';
         page.classList.toggle('is-vista', layout === 'vista');
         preview.querySelector('[data-preview-brand]').textContent = layout === 'vista' ? 'VISTA & CO' : 'SAX';
         sectionsCanvas.innerHTML = activeKeys.map(function (key) { return sectionMarkup(key, layout); }).join('');

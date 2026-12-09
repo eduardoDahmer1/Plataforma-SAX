@@ -46,7 +46,7 @@ class Generalsetting extends Model
         ],
         'exclusive_collection' => [
             'label' => 'Coleção exclusiva',
-            'description' => 'Bloco editorial com curadoria, categorias e imagem.',
+            'description' => 'Bloco comercial com texto, botão e imagem. Conteúdo administrado em Banners.',
             'icon' => 'fa-gem',
             'enabled' => true,
         ],
@@ -243,10 +243,18 @@ class Generalsetting extends Model
         $content = is_array($section['content'] ?? null) ? $section['content'] : [];
         $fallback = is_array($content['pt'] ?? null) ? $content['pt'] : ['title' => '', 'description' => ''];
 
-        return [
+        $resolved = [
             'title' => (string) ($content[$language]['title'] ?? $fallback['title'] ?? ''),
             'description' => (string) ($content[$language]['description'] ?? $fallback['description'] ?? ''),
         ];
+
+        foreach (['eyebrow', 'button_text'] as $field) {
+            if (array_key_exists($field, $content[$language] ?? [])) {
+                $resolved[$field] = (string) $content[$language][$field];
+            }
+        }
+
+        return $resolved;
     }
 
     public static function helpItemLabelForLocale(array $item, ?string $locale = null): string
@@ -267,6 +275,12 @@ class Generalsetting extends Model
                 'title' => (string) ($storedLanguage['title'] ?? $defaults[$language]['title']),
                 'description' => (string) ($storedLanguage['description'] ?? $defaults[$language]['description']),
             ];
+
+            foreach (['eyebrow', 'button_text'] as $field) {
+                if (array_key_exists($field, $storedLanguage)) {
+                    $content[$language][$field] = (string) $storedLanguage[$field];
+                }
+            }
         }
 
         return $content;

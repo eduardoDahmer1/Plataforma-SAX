@@ -74,7 +74,9 @@ class ImageConverterService
                     $width = $imagick->getImageWidth();
                     $height = $imagick->getImageHeight();
                     if ($width > $maxDimension || $height > $maxDimension) {
-                        $imagick->thumbnailImage($maxDimension, $maxDimension, true, true);
+                        // Best fit preserva a proporção; fill=true adicionaria faixas
+                        // até completar um quadro quadrado, inclusive nos banners.
+                        $imagick->thumbnailImage($maxDimension, $maxDimension, true, false);
                     }
                 }
 

@@ -77,11 +77,21 @@
                                 <span data-switch-label>{{ $section['enabled'] ? 'Ativa' : 'Inativa' }}</span>
                                 <input class="form-check-input" type="checkbox"
                                        name="sections[{{ $key }}][enabled]" id="section-{{ $key }}" value="1"
-                                       @checked($section['enabled']) data-section-toggle>
+                                       @checked($section['enabled']) @disabled($key === 'exclusive_collection' && $selectedLayout === 'sax') @if($key === 'exclusive_collection') data-editorial-toggle @endif data-section-toggle>
                             </label>
                         </div>
 
-                        @if($key === 'main_slider')
+                        @if($key === 'exclusive_collection' && $selectedLayout === 'sax')
+                            @foreach(['pt', 'en', 'es'] as $language)
+                                @foreach($section['content'][$language] as $field => $value)
+                                    <input type="hidden" name="sections[{{ $key }}][content][{{ $language }}][{{ $field }}]" value="{{ $value }}">
+                                @endforeach
+                            @endforeach
+                            <div class="home-section-content home-section-content--notice">
+                                <span>Textos, imagem, botão e visibilidade são configurados em Banners.</span>
+                                <a href="{{ route('admin.banners.index') }}#card-banner9">Editar em Banners <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            </div>
+                        @elseif($key === 'main_slider')
                             @foreach(['pt', 'en', 'es'] as $language)
                                 <input type="hidden" name="sections[{{ $key }}][content][{{ $language }}][title]" value="{{ $section['content'][$language]['title'] }}">
                                 <input type="hidden" name="sections[{{ $key }}][content][{{ $language }}][description]" value="{{ $section['content'][$language]['description'] }}">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attribute;
+use App\Models\Generalsetting;
 use App\Models\HomeBanner;
 use App\Services\ImageConverterService;
 use Illuminate\Http\Request;
@@ -53,7 +54,53 @@ class ImageUploadController extends Controller
             ->get()
             ->groupBy('group');
 
-        return view('admin.admin', compact('webpImage', 'logoPalace', 'logoBridal', 'logoCafeBistro', 'logoCafeBistroAsuncion', 'noimage', 'banners', 'bannerLinks', 'attribute', 'homeBannerGroups'));
+        $exclusiveSection = (Generalsetting::first()?->resolvedHomeSections() ?? Generalsetting::defaultHomeSections())['exclusive_collection'];
+
+        return view('admin.admin', compact('exclusiveSection', 'webpImage', 'logoPalace', 'logoBridal', 'logoCafeBistro', 'logoCafeBistroAsuncion', 'noimage', 'banners', 'bannerLinks', 'attribute', 'homeBannerGroups'));
+    }
+
+    public function updateExclusiveCollection(Request $request)
+    {
+        $rules = [
+            'enabled' => ['required', 'boolean'],
+            'content' => ['required', 'array:pt,es,en'],
+            'banner9_link' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (filled($value) && ! preg_match('#^(https?://[^/\\s]+|/(?!/|\\\\))[^\\s\\\\]*$#i', $value)) {
+                    $fail('Use uma URL completa (https://) ou um caminho interno iniciado por /.');
+                }
+            }],
+        ];
+        foreach (['pt', 'es', 'en'] as $language) {
+            $rules["content.{$language}"] = ['required', 'array:eyebrow,title,description,button_text'];
+            foreach (['eyebrow' => 100, 'title' => 160, 'description' => 600, 'button_text' => 80] as $field => $limit) {
+                $rules["content.{$language}.{$field}"] = ['present', 'nullable', 'string', "max:{$limit}"];
+            }
+        }
+        $validated = $request->validate($rules);
+
+        DB::transaction(function () use ($validated) {
+            $settings = Generalsetting::query()->lockForUpdate()->firstOrFail();
+            $sections = $settings->home_sections ?? [];
+            $section = $sections['exclusive_collection'] ?? [];
+            $section['enabled'] = (bool) $validated['enabled'];
+            $section['content'] = collect($validated['content'])->map(fn (array $content) =>
+                array_map(fn ($value) => trim((string) $value), $content)
+            )->all();
+            $sections['exclusive_collection'] = $section;
+            $settings->home_sections = $sections;
+            $settings->save();
+
+            Attribute::query()->updateOrCreate(['id' => 1], [
+                'banner9_link' => trim((string) ($validated['banner9_link'] ?? '')) ?: null,
+            ]);
+        });
+
+        foreach (['general_settings', 'system_attributes', 'global_attributes_model', 'global_attributes_db', 'global_attributes'] as $key) {
+            Cache::forget($key);
+        }
+
+        return redirect()->to(route('admin.banners.index').'#card-banner9')
+            ->with('success', 'Coleção exclusiva atualizada com sucesso!');
     }
 
     private function processImageUpload($file, $filename)

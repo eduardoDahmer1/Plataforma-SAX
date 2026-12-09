@@ -1,4 +1,4 @@
-<div class="col-xxl-3 col-xl-4 col-md-6" id="card-{{ $img['field'] }}">
+<div class="{{ $img['field'] === 'banner9' ? 'col-12' : 'col-xxl-3 col-xl-4 col-md-6' }}" id="card-{{ $img['field'] }}">
     <div class="banner-admin-card shadow-sm h-100">
         <div class="card-top-info p-3 d-flex justify-content-between align-items-start">
             <div>
@@ -27,8 +27,12 @@
             </div>
         </div>
 
-        <div class="preview-container">
-            <img src="{{ $img['file'] ? asset('storage/uploads/' . $img['file']) : '' }}" 
+        <div class="preview-container" @if($img['field'] === 'banner9') style="max-width: 560px; margin-inline: auto;" @endif>
+            @php
+                $previewPath = !empty($img['file']) ? public_path('storage/uploads/' . $img['file']) : null;
+                $previewVersion = $img['field'] === 'banner9' && $previewPath && is_file($previewPath) ? filemtime($previewPath) : null;
+            @endphp
+            <img src="{{ $img['file'] ? asset('storage/uploads/' . $img['file']) : '' }}{{ $previewVersion ? '?v=' . $previewVersion : '' }}"
                  class="banner-preview-img" 
                  alt="Prévia de {{ $img['title'] }}"
                  style="{{ !$img['file'] ? 'display:none' : '' }}">
@@ -61,7 +65,9 @@
                 </button>
             </form>
 
-            @if(!empty($img['linkField']))
+            @if($img['field'] === 'banner9')
+                @include('admin.partials.exclusive_collection_editor')
+            @elseif(!empty($img['linkField']))
                 <hr class="my-3">
                 <form action="{{ route('admin.attributes.update_banner_links') }}" method="POST" class="banner-link-form">
                     @csrf

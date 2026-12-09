@@ -158,7 +158,8 @@ class HomeController extends Controller
             'banner6' => $weeklyBanners['banner6'] ?? null,
             'banner7' => $weeklyBanners['banner7'] ?? null,
             'banner8' => $weeklyBanners['banner8'] ?? null,
-            'banner9' => $weeklyBanners['banner9'] ?? null,
+            // The fixed commercial section always uses its own configured media.
+            'banner9' => $attribute?->banner9,
             'banner1_link' => $weeklyBanners['banner1_link'] ?? null,
             'banner2_link' => $weeklyBanners['banner2_link'] ?? null,
             'banner3_link' => $weeklyBanners['banner3_link'] ?? null,
@@ -167,7 +168,7 @@ class HomeController extends Controller
             'banner6_link' => $weeklyBanners['banner6_link'] ?? null,
             'banner7_link' => $weeklyBanners['banner7_link'] ?? null,
             'banner8_link' => $weeklyBanners['banner8_link'] ?? null,
-            'banner9_link' => $weeklyBanners['banner9_link'] ?? null,
+            'banner9_link' => $attribute?->banner9_link,
             'whatsapp_banner' => $attribute->whatsapp_banner ?? null,
         ]);
     }

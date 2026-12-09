@@ -86,6 +86,7 @@ class AdminHighlightController extends Controller
             ->map(fn (array $item): string => $item['type'].':'.$item['id'])
             ->flip();
 
+        $currentSections = $settings->resolvedHomeSections();
         $homeSections = [];
         foreach ($sectionKeys as $key) {
             abort_unless($submitted->has($key), 422, "Configuração ausente para a seção {$key}.");
@@ -112,8 +113,15 @@ class AdminHighlightController extends Controller
             }
 
             if ($section['key'] === 'exclusive_collection') {
+                // Banners owns editorial copy; stale Home forms must not overwrite it.
+                $configuredSection['content'] = $currentSections['exclusive_collection']['content'];
+                if ($validated['storefront_layout'] === 'sax') {
+                    $configuredSection['enabled'] = $currentSections['exclusive_collection']['enabled'];
+                }
                 $configuredSection['optical_item_keys'] = $this->validOpticalItemKeys(
-                    $section['optical_item_keys'] ?? [],
+                    $validated['storefront_layout'] === 'sax'
+                        ? $currentSections['exclusive_collection']['optical_item_keys']
+                        : ($section['optical_item_keys'] ?? []),
                     $allowedOpticalItemKeys
                 );
             }

@@ -299,6 +299,7 @@ Route::prefix('admin')->middleware(['auth', 'admin', 'admin.audit'])->name('admi
     Route::get('/dashboard/countries', [DashboardController::class, 'countries'])->name('dashboard.countries');
     Route::get('/relatorios/{period?}', [DashboardController::class, 'report'])->whereIn('period', ['today', 'week', 'month'])->name('reports.download');
     Route::get('banners', [ImageUploadController::class, 'index'])->name('banners.index');
+    Route::put('banners/exclusive-collection', [ImageUploadController::class, 'updateExclusiveCollection'])->name('banners.exclusive-collection.update');
     Route::post('banners/home/{group}', [HomeBannerController::class, 'store'])
         ->whereIn('group', ['main', 'editorial'])->name('home-banners.store');
     Route::patch('banners/home/{homeBanner}', [HomeBannerController::class, 'update'])

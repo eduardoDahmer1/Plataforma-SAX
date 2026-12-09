@@ -10,7 +10,6 @@
         $productsMaisVistos = $mostViewed ?? collect();
         $productsDest = $highlights['destaque'] ?? collect();
 
-        $exclusiveCategories = collect($categories ?? [])->take(3);
         $stackedBanners = collect($homeEditorialBanners ?? [])->values()->map(fn ($banner, $index) => [
             'image' => $banner->image,
             'image_url' => $banner->image_url,

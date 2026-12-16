@@ -504,14 +504,26 @@ document.addEventListener('DOMContentLoaded', function () {
 
         zone.addEventListener('drop', function (event) {
             event.preventDefault();
-            var allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-            var imageFiles = Array.from(event.dataTransfer.files).filter(function (file) {
-                return allowedTypes.includes(file.type) && file.size <= 10 * 1024 * 1024;
+            var allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/x-png', 'image/jpg', 'image/pjpeg'];
+            var files = Array.from(event.dataTransfer.files);
+            var invalidType = false;
+            var oversized = false;
+            var imageFiles = files.filter(function (file) {
+                var type = (file.type || '').toLowerCase();
+                // Some browsers/OSes omit the MIME type when dragging local files.
+                // The server still validates the actual image contents on save.
+                var genericType = !type || type === 'application/octet-stream';
+                var supported = allowedTypes.includes(type) || (genericType && /\.(jpe?g|png|webp)$/i.test(file.name));
+                if (!supported) invalidType = true;
+                if (file.size > 10 * 1024 * 1024) oversized = true;
+                return supported && file.size <= 10 * 1024 * 1024;
             });
-            if (!imageFiles.length) {
-                if (window.saxToast) saxToast('warning', 'Use imagens JPG, PNG ou WEBP com até 10 MB.');
-                return;
+            if (window.saxToast) {
+                if (invalidType) saxToast('warning', 'Formato não suportado. Use imagens JPG, PNG ou WEBP.');
+                if (oversized) saxToast('warning', 'Há arquivo acima do limite de 10 MB por imagem.');
+                if (!files.length) saxToast('warning', 'Nenhum arquivo recebido. Salve a imagem no computador e selecione o arquivo.');
             }
+            if (!imageFiles.length) return;
 
             var transfer = new DataTransfer();
             (multiple ? imageFiles : imageFiles.slice(0, 1)).forEach(function (file) { transfer.items.add(file); });

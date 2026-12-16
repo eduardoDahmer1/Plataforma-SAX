@@ -40,7 +40,7 @@
                 {{ $order->name }}<br>
                 {{ trim($order->street.' '.$order->number) }}@if($order->complement), {{ $order->complement }}@endif<br>
                 @if($order->district){{ $order->district }}, @endif{{ $order->city }}@if($order->state), {{ $order->state }}@endif<br>
-                {{ $order->cep }} · {{ $order->country }}
+                {{ $order->cep }} · {{ \App\Support\CountrySupport::name($order->country) }}
             </td>
         </tr>
     </table>

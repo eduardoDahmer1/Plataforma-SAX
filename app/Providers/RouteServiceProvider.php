@@ -95,6 +95,33 @@ class RouteServiceProvider extends ServiceProvider
                 });
         });
 
+        RateLimiter::for('login', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(10)->by('login:ip:'.$this->visitorIp($request)),
+                Limit::perMinute(10)->by('login:email:'.hash('sha256', $email)),
+            ];
+        });
+
+        RateLimiter::for('password-recovery', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinutes(10, 5)->by('password-recovery:ip:'.$this->visitorIp($request)),
+                Limit::perHour(3)->by('password-recovery:email:'.hash('sha256', $email)),
+            ];
+        });
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinutes(10, 10)->by('password-reset:ip:'.$this->visitorIp($request)),
+                Limit::perMinutes(10, 5)->by('password-reset:email:'.hash('sha256', $email)),
+            ];
+        });
+
         RateLimiter::for('registration', function (Request $request) {
             $cloudflareIp = trim((string) $request->header('CF-Connecting-IP'));
             $visitor = filter_var($cloudflareIp, FILTER_VALIDATE_IP) ? $cloudflareIp : $request->ip();

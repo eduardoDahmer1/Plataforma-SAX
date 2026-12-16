@@ -1310,8 +1310,24 @@ class ProductControllerAdmin extends Controller
                     }
                 }
 
+                $attributeReport = ['errors' => [], 'rows' => []];
                 if ($request->has('catalog_values')) {
-                    app(\App\Services\CatalogAttributeService::class)->saveProduct($product->fresh(), (array) $request->input('catalog_values'), auth()->id());
+                    $attributeReport = app(\App\Services\CatalogAttributeService::class)->saveEditorProduct($product->fresh(), (array) $request->input('catalog_values'), auth()->id());
+                }
+                if ($attributeReport['errors']) {
+                    // Redirect to the saved product with only the failed attribute drafts.
+                    // Other content and successful assignments have already been saved.
+                    $reviewUrl = route('admin.products.edit', $product->id);
+                    $returnTo = $request->input('return_to');
+                    if ($returnTo && str_starts_with($returnTo, config('app.url'))) $reviewUrl .= '?'.http_build_query(['return_to' => $returnTo]);
+                    $reviewUrl .= '#catalogProductAttributes';
+                    session()->flash('catalog_attribute_errors', $attributeReport['errors']);
+                    session()->flash('catalog_attribute_drafts', $attributeReport['rows']);
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json(['success' => true, 'message' => 'Producto guardado. Hay atributos pendientes de revisión.',
+                            'attribute_errors' => $attributeReport['errors'], 'redirect' => $reviewUrl]);
+                    }
+                    return redirect($reviewUrl)->with('success', 'Producto guardado. Revisá los atributos pendientes.');
                 }
 
                 $returnTo = $request->input('return_to');

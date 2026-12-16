@@ -520,10 +520,14 @@ PROMPT;
         return "\nINVESTIGACIÓN DE ATRIBUTOS\n".$dictionaryRule
             .'Investiga activamente los datos técnicos y descriptivos relevantes para este producto usando attribute_research_checklist como guía de búsqueda, no como hechos. '
             .'Selecciona solo la familia aplicable; no propongas todas las casillas ni un mínimo obligatorio. '
+            .'Prioriza datos que ayuden a elegir o comparar este producto: composición y porcentajes, medidas con unidad, capacidad, cierre, ajuste o prestaciones técnicas comprobables. '
+            .'Evita atributos genéricos o redundantes como producto original, buena calidad, elegante o resistente sin una especificación concreta del fabricante. '
+            .'No transformes la ausencia de información en un booleano falso. No conviertas frases publicitarias en especificaciones. '
+            .'evidence debe incluir el fragmento concreto que respalda el valor; no basta con decir que la página confirma el producto. '
             .'Busca primero la ficha del fabricante por marca y referencia o nombre comercial. Si faltan datos, realiza búsquedas dirigidas por referencia y atributo en fuentes fiables. '
             .'Que una primera página o el diccionario no tengan información no significa que el producto carezca de atributos. '
             .'Extrae también los hechos de la descripción y del nombre originales como candidatos para contrastar con las fuentes; no los descartes por estar mencionados en el texto comercial. '
-            .'Un dato solo está cubierto cuando ya tiene valor estructurado propio o heredado en effective, o está protegido en protected_ids. No reemplaces esos valores. '
+            .'Respeta los valores manuales y protected_ids. Si un valor anterior de IA puede mejorarse con una fuente más precisa, proponelo para revisión explícita, sin reemplazarlo automáticamente. '
             .'Cada propuesta requiere confidence=high, evidencia textual concreta y source_url de una página consultada que confirme el dato para este producto. '
             .'product_sku debe ser exactamente el SKU interno recibido, aunque la web use la referencia del fabricante; variant_match=true solo cuando la identidad y la variante aplicable estén verificadas. '
             .'No exijas que la web publique el SKU interno de la tienda. No deduzcas polarización, materiales, medidas ni propiedades técnicas por foto, marca, categoría o productos similares. '
@@ -547,7 +551,7 @@ PROMPT;
     private function newAttributeInstructions(): string
     {
         return "\nATRIBUTOS NUEVOS: Puedes proponer hasta 8 atributos nuevos útiles y verificables cuando el diccionario no cubra el dato. "
-            ."Para códigos existentes devuelve new_definition=null y respeta sus opciones. Para un código nuevo devuelve new_definition con type (single, multiple, boolean o number), unit (solo number, si corresponde), labels (es, pt, en) y options (code y labels). "
+            ."Para códigos existentes usa sus opciones. Si el valor verificado requiere una opción nueva, conserva el código y tipo del atributo y devuelve new_definition con sus etiquetas y las opciones nuevas seleccionadas; no inventes otro atributo para evitar el diccionario. Si no hay opciones nuevas devuelve new_definition=null. Para un código nuevo devuelve new_definition con type (single, multiple, boolean o number), unit (solo number, si corresponde), labels (es, pt, en) y options (code y labels). "
             ."Estas definiciones son propuestas sin guardar: se crearán al guardar el producto. Usa códigos derivados exactamente del nombre en español en snake_case, tanto para atributos como opciones, sin unidades, marcas ni valores en el nombre del atributo. "
             ."Revisa todo el diccionario y no propongas sinónimos ni duplicados de atributos existentes, incluso desactivados. No crees atributos por SKU, modelo o variante. "
             ."No crees atributos para marca, SKU o precio ni para texto publicitario. No repitas valores estructurados ya cubiertos; un hecho que solo aparece en la descripción sí puede estructurarse si se verifica. No inventes hechos ni opciones. Incluye solo las opciones verificadas seleccionadas en option_codes. "

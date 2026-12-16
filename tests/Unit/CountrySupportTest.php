@@ -48,4 +48,44 @@ class CountrySupportTest extends TestCase
         $this->assertFalse(CountrySupport::isSupported('ZZ'));
         $this->assertSame('', CountrySupport::normalizeForStorage('invalido'));
     }
+    public function test_country_names_follow_the_requested_language(): void
+    {
+        foreach (['es' => 'Paraguay', 'pt_BR' => 'Paraguai', 'en' => 'Paraguay'] as $locale => $name) {
+            foreach (['paraguai', 'Paraguay', 'py', 'PRY', ' PARAGUAI '] as $legacy) {
+                $this->assertSame($name, CountrySupport::name($legacy, $locale));
+            }
+        }
+        $this->assertSame('Alemania', CountrySupport::name('DE', 'es'));
+        $this->assertSame('Alemanha', CountrySupport::name('DE', 'pt_BR'));
+        $this->assertSame('Germany', CountrySupport::name('DE', 'en'));
+        $this->assertSame('', CountrySupport::name(null, 'es'));
+    }
+
+    public function test_legacy_localized_names_resolve_without_rewriting_country_identifiers(): void
+    {
+        foreach (['alemania', 'Alemanha', ' Germany '] as $legacy) {
+            $this->assertSame('DE', CountrySupport::normalizeForStorage($legacy));
+            $this->assertSame('Germany', CountrySupport::name($legacy, 'en'));
+        }
+        $this->assertSame('US', CountrySupport::normalizeForStorage('Estados Unidos'));
+        $this->assertSame('brasil', CountrySupport::normalizeForStorage('Brazil'));
+    }
+
+    public function test_all_country_options_have_localized_names_and_stable_values(): void
+    {
+        $values = [];
+        foreach (['es', 'pt_BR', 'en'] as $locale) {
+            $countries = CountrySupport::countries($locale);
+            $this->assertCount(249, $countries);
+            foreach ($countries as $country) {
+                $this->assertNotEmpty($country['name']);
+                $this->assertSame($country['iso2'], CountrySupport::iso2($country['value']));
+                $this->assertSame($country['name'], CountrySupport::name($country['value'], $locale));
+                $values[$locale][$country['iso2']] = $country['value'];
+            }
+            ksort($values[$locale]);
+        }
+        $this->assertSame($values['es'], $values['pt_BR']);
+        $this->assertSame($values['es'], $values['en']);
+    }
 }

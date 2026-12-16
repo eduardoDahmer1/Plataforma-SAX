@@ -77,7 +77,7 @@
                     @foreach ($addresses as $address)
                         <option value="{{ $address->id }}"
                                 data-label="{{ $address->label }}"
-                                data-country="{{ $address->country }}"
+                                data-country="{{ \App\Support\CountrySupport::normalizeForStorage($address->country) }}"
                                 data-country-name="{{ \App\Support\CountrySupport::name($address->country) }}"
                                 data-state="{{ $address->state }}"
                                 data-city="{{ $address->city }}"
@@ -91,7 +91,7 @@
                         </option>
                     @endforeach
                 </select>
-                <input type="hidden" id="user_country_data" value="{{ $selectedAddress?->country }}">
+                <input type="hidden" id="user_country_data" value="{{ \App\Support\CountrySupport::normalizeForStorage($selectedAddress?->country) }}">
                 <input type="hidden" id="user_city_data" value="{{ $selectedAddress?->city }}">
 
                 <div class="sax-selected-address">

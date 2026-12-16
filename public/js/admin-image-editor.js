@@ -1085,11 +1085,17 @@
         finally { button.disabled = false; button.innerHTML = original; }
     };
 
-    GalleryManager.prototype.editExisting = function (button) {
+    GalleryManager.prototype.editExisting = async function (button) {
         var self = this; var item = button.closest('[data-gallery-existing], .gallery-preview-item.is-existing, .gallery-item');
         var source = button.dataset.imageSource; var path = button.dataset.imagePath || '';
         var parentModal = button.closest('.modal');
-        if (parentModal) bootstrap.Modal.getInstance(parentModal)?.hide();
+        // Bootstrap must finish closing the gallery before opening another modal.
+        if (parentModal && parentModal.classList.contains('show')) {
+            await new Promise(function (resolve) {
+                parentModal.addEventListener('hidden.bs.modal', resolve, { once: true });
+                bootstrap.Modal.getOrCreateInstance(parentModal).hide();
+            });
+        }
         openEditor(Object.assign({}, this.settings, {
             url: source, name: path || source, runAutomatic: false,
             onApply: function (file) {
@@ -1108,7 +1114,7 @@
         this.input.addEventListener('change', function (event) {
             event.stopImmediatePropagation(); self.add(Array.from(self.input.files));
         }, true);
-        this.root.addEventListener('click', function (event) {
+        var handleClick = function (event) {
             var item = event.target.closest('[data-gallery-pending]');
             if (item) {
                 var index = parseInt(item.dataset.fileIndex, 10);
@@ -1119,7 +1125,13 @@
             }
             var existing = event.target.closest('[data-image-edit-existing]');
             if (existing) { event.stopImmediatePropagation(); self.editExisting(existing); }
-        }, true);
+        };
+        this.root.addEventListener('click', handleClick, true);
+        // The product's saved images live in a separate gallery modal.
+        var galleryModal = document.getElementById(this.root.dataset.galleryModal || '');
+        if (galleryModal && !this.root.contains(galleryModal)) {
+            galleryModal.addEventListener('click', handleClick, true);
+        }
         this.root.querySelector('[data-gallery-auto-all]')?.addEventListener('click', function () { self.autoAll(this); });
     };
 

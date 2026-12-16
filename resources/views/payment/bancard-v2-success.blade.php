@@ -8,8 +8,8 @@
                 <div class="result-icon success mx-auto mb-3">
                     <i class="fas fa-check"></i>
                 </div>
-                <h1 class="result-title mb-2">Pagamento aprovado</h1>
-                <p class="result-subtitle mb-0">Resumo da transacao confirmada pelo gateway Bancard V2.</p>
+                <h1 class="result-title mb-2">{{ \App\Support\OrderPaymentPresentation::title() }}</h1>
+                <p class="result-subtitle mb-0">{{ \App\Support\OrderPaymentPresentation::description($order ?? null) }}</p>
             </div>
 
             @if(session('success'))
@@ -18,32 +18,34 @@
                 </div>
             @endif
 
+            <p class="text-muted small">{{ __('messages.payment_gateway_approved') }}</p>
+
             <div class="result-grid mb-4">
                 <div class="result-item">
-                    <span class="result-label">Data e hora</span>
+                    <span class="result-label">{{ __('messages.email_order_date') }}</span>
                     <strong class="result-value">{{ $transactionDateTime }}</strong>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">Pedido</span>
+                    <span class="result-label">{{ __('messages.email_order_number') }}</span>
                     <strong class="result-value">#{{ $shopProcessId }}</strong>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">Valor pago</span>
+                    <span class="result-label">{{ __('messages.email_order_total') }}</span>
                     <strong class="result-value">{{ $pygSymbol ?? 'G$' }} {{ number_format((float) $amount, 0, ',', '.') }}</strong>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">Descricao</span>
+                    <span class="result-label">{{ __('messages.descricao_col') }}</span>
                     <strong class="result-value">{{ $responseDescription }}</strong>
                 </div>
             </div>
 
             <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
-                <a href="{{ route('user.orders') }}" class="btn btn-dark px-4">Ver meus pedidos</a>
-                <a href="{{ route('home') }}" class="btn btn-outline-secondary px-4">Voltar para a loja</a>
+                <a href="{{ route('user.orders') }}" class="btn btn-dark px-4">{{ __('messages.historico_pedidos_titulo') }}</a>
+                <a href="{{ route('home') }}" class="btn btn-outline-secondary px-4">{{ __('messages.voltar_loja') }}</a>
             </div>
 
             <small class="d-block text-muted text-center mt-3">
-                Esta tela nao exibe codigo de autorizacao, codigo de resposta ou dados sensiveis de seguranca.
+                {{ __('messages.payment_result_privacy') }}
             </small>
         </div>
     </div>

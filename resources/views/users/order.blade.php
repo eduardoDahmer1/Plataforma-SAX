@@ -144,7 +144,7 @@
                 <strong>{{ order_money($order, $order->total) }}</strong>
                 <span class="status-badge-custom status-payment {{ $order->payment_status }}">
                     <i class="fas {{ $isPaid ? 'fa-check-circle' : 'fa-clock' }}"></i>
-                    {{ __('messages.payment_status_' . $order->payment_status) }}
+                    {{ $isPaid ? \App\Support\OrderPaymentPresentation::title() : __('messages.payment_status_' . $order->payment_status) }}
                 </span>
             </div>
         </div>
@@ -283,7 +283,7 @@
         @elseif ($isPaid)
             <div class="sax-order-message is-success mb-4">
                 <i class="fas fa-shield-alt"></i>
-                <div><strong>Pagamento confirmado.</strong><span>Agora você pode acompanhar a preparação e a entrega do pedido por esta página.</span></div>
+                <div><strong>{{ \App\Support\OrderPaymentPresentation::title() }}</strong><span>{{ \App\Support\OrderPaymentPresentation::description($order) }}</span></div>
             </div>
         @endif
 
@@ -452,7 +452,7 @@
                             <span class="label">{{ __('messages.estado_pagamento') }}</span>
                             <span class="status-badge-custom status-payment {{ $order->payment_status }}"><i
                                     class="fas fa-wallet"></i>
-                                {{ __('messages.payment_status_' . $order->payment_status) }}</span>
+                                {{ $isPaid ? \App\Support\OrderPaymentPresentation::title() : __('messages.payment_status_' . $order->payment_status) }}</span>
                         </div>
                         <div class="info-row border-0">
                             <span class="label">{{ __('messages.metodo') }}</span>
@@ -688,7 +688,7 @@
                                     @endif
                                     <span class="d-block">{{ $order->city }}, {{ $order->state }}</span>
                                     <span
-                                        class="x-small text-uppercase fw-bold text-secondary">{{ strtoupper($order->country) }}
+                                        class="x-small text-uppercase fw-bold text-secondary">{{ \App\Support\CountrySupport::name($order->country) }}
                                         • CP: {{ $order->cep }}</span>
                                 @endif
                             </p>

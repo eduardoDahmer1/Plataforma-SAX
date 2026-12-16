@@ -93,6 +93,10 @@ class RegistrationProtectionService
     public function suspiciousNameReason(string $name): ?string
     {
         $normalized = Str::lower(Str::ascii($name));
+        if (preg_match('/\benum[\s_-]*probe\b/u', $normalized)) {
+            return 'Informe apenas seu nome completo, sem mensagens adicionais.';
+        }
+
         $spamTerms = [
             'http://', 'https://', 'www.', '.com/', '.net/', '.org/',
             'promo code', 'bonus code', 'welcome bonus', 'claim a', 'reward',

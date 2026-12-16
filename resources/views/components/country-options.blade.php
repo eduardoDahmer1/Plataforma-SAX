@@ -4,7 +4,7 @@
     $countries = collect(\App\Support\CountrySupport::countries(app()->getLocale()));
 
     if (! app(\App\Services\StoreControlService::class)->enabled('geonames')) {
-        $countries = $countries->whereIn('iso2', ['BR', 'PY']);
+        $countries = $countries->filter(fn ($country) => in_array($country['iso2'], ['BR', 'PY'], true) || $country['value'] === $selected);
     }
 @endphp
 @foreach ($countries as $country)

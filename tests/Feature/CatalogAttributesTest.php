@@ -35,7 +35,6 @@ class CatalogAttributesTest extends TestCase
         Schema::table('categories', fn (Blueprint $t) => $t->string('ref_code')->nullable());
         Schema::table('products', function (Blueprint $t) {
             $t->integer('color_parent_id')->nullable();
-            $t->integer('childcategory_id')->nullable();
             $t->string('product_role')->default('P');
             $t->string('color')->nullable();
             $t->string('size')->nullable();
@@ -113,6 +112,8 @@ class CatalogAttributesTest extends TestCase
     public function test_full_batch_can_regenerate_an_inactive_prepared_product(): void
     {
         config(['services.openai.api_key' => 'test-key']);
+        require_once database_path('migrations/2025_07_11_192100_create_product_translations_table.php');
+        (new \CreateProductTranslationsTable)->up();
         $product = $this->product('REGENERATE');
         $product->update(['status' => 0]);
         ProductAiPreparation::create(['product_id' => $product->id, 'status' => 'completed']);
@@ -492,7 +493,6 @@ class CatalogAttributesTest extends TestCase
     {
         Schema::table('products', function (Blueprint $t) {
             $t->integer('updated_by')->nullable();
-            $t->timestamp('admin_edited_at')->nullable();
         });
         require_once database_path('migrations/2025_07_11_192100_create_product_translations_table.php');
         (new \CreateProductTranslationsTable)->up();
@@ -550,7 +550,6 @@ class CatalogAttributesTest extends TestCase
             foreach (['slug', 'highlights', 'stores', 'shipping_country_of_origin', 'shipping_hs_code'] as $column) $table->text($column)->nullable();
             $table->boolean('shipping_is_dangerous_goods')->default(false);
             $table->integer('updated_by')->nullable();
-            $table->timestamp('admin_edited_at')->nullable();
         });
         Schema::create('product_additional_categories', function (Blueprint $table) {
             $table->id(); $table->integer('product_id');
@@ -656,7 +655,173 @@ class CatalogAttributesTest extends TestCase
         }
         $this->assertDatabaseCount('product_attribute_values', 0);
         $this->assertSame(1, $this->catalog->applyAi($product, $result, null));
-        $this->assertSame(0, $this->catalog->reviewAi($product, $result)['accepted']);
+        $this->assertSame(1, $this->catalog->reviewAi($product, $result)['accepted']);
+        $this->assertSame(0, $this->catalog->applyAi($product, $result, null), 'Batch must never replace an existing AI value automatically.');
+    }
+
+    public function test_editor_proposes_new_options_without_creating_a_second_attribute(): void
+    {
+        $attribute = $this->definition('Material');
+        $product = $this->product('NEW-OPTION');
+        $result = $this->newAttributeProposal($product, 'single');
+        $candidate = &$result['proposal']['catalog_attributes'][0];
+        $candidate['code'] = $attribute->code;
+        $candidate['new_definition']['labels'] = ['es' => 'Material', 'pt' => 'Material', 'en' => 'Material'];
+        $candidate['new_definition']['options'] = [['code' => 'COTTON', 'labels' => ['es' => 'Algodón', 'pt' => 'Algodão', 'en' => 'Cotton']]];
+        $candidate['option_codes'] = ['COTTON'];
+        $review = $this->catalog->prepareForEditor($product, $result)['attribute_review'];
+        $this->assertSame(1, $review['accepted']);
+        $this->assertSame($attribute->id, $review['items'][0]['value']['attribute_id']);
+        $this->assertTrue($review['items'][0]['dictionary_item']['pending_options']);
+        $this->assertDatabaseCount('catalog_attribute_options', 0);
+        $row = $review['items'][0]['value'];
+        $this->assertSame('algodon', $review['items'][0]['dictionary_item']['options'][0]['code']);
+        $this->catalog->saveProduct($product, [$row], null);
+        $this->assertDatabaseCount('catalog_attributes', 1);
+        $this->assertDatabaseHas('catalog_attribute_options', ['attribute_id' => $attribute->id, 'code' => 'algodon']);
+        $this->assertDatabaseHas('product_attribute_values', ['product_id' => $product->id, 'source' => 'ai']);
+    }
+
+    public function test_failed_pending_option_save_rolls_back_the_new_option(): void
+    {
+        $attribute = $this->definition('Material');
+        $product = $this->product('OPTION-ROLLBACK');
+        $result = $this->newAttributeProposal($product, 'single');
+        $result['proposal']['catalog_attributes'][0]['code'] = $attribute->code;
+        $row = $this->catalog->prepareForEditor($product, $result)['attribute_review']['items'][0]['value'];
+        $row['options'] = [999999];
+        $report = $this->catalog->saveEditorProduct($product, [$row], null);
+        $this->assertCount(1, $report['errors']);
+        $this->assertDatabaseCount('catalog_attribute_options', 0);
+        $this->assertDatabaseCount('product_attribute_values', 0);
+    }
+
+    public function test_ai_replacement_requires_explicit_editor_save_and_detects_concurrent_edits(): void
+    {
+        $attribute = $this->definition('Polarizado', 'boolean', false);
+        $product = $this->product('REVIEW');
+        $result = $this->proposal($attribute, $product);
+        $this->assertSame(1, $this->catalog->applyAi($product, $result, null));
+        $result['proposal']['catalog_attributes'][0]['boolean_value'] = false;
+        $review = $this->catalog->prepareForEditor($product, $result)['attribute_review'];
+        $this->assertTrue($review['items'][0]['replacement']);
+        $this->assertSame(0, $this->catalog->applyAi($product, $result, null));
+        $this->assertTrue($this->catalog->effective($product)[$attribute->id]['boolean']);
+        $row = $review['items'][0]['value'];
+        $this->catalog->saveProduct($product, [$row], null);
+        $this->assertFalse($this->catalog->effective($product)[$attribute->id]['boolean']);
+        $report = $this->catalog->saveEditorProduct($product, [$row], null);
+        $this->assertSame(0, $report['saved']);
+        $this->assertStringContainsString('cambió desde la investigación', $report['errors'][0]);
+    }
+
+    public function test_editor_keeps_valid_assignments_and_reports_each_failed_draft(): void
+    {
+        $attribute = $this->definition('Polarizado', 'boolean', false);
+        $numeric = $this->definition('Puente', 'number', false);
+        $product = $this->product('PARTIAL');
+        $row = $this->catalog->prepareForEditor($product, $this->proposal($attribute, $product))['attribute_review']['items'][0]['value'];
+        $this->travel(25)->hours();
+        $report = $this->catalog->saveEditorProduct($product, [$row, ['attribute_id' => $numeric->id, 'mode' => 'value', 'number' => '18']], null);
+        $this->assertSame(1, $report['saved']);
+        $this->assertCount(1, $report['rows']);
+        $this->assertStringContainsString('Polarizado', $report['errors'][0]);
+        $this->assertStringContainsString('24 horas', $report['errors'][0]);
+        $this->assertDatabaseHas('product_attribute_values', ['attribute_id' => $numeric->id, 'number_value' => 18]);
+        $this->assertDatabaseMissing('product_attribute_values', ['attribute_id' => $attribute->id]);
+        $this->travelBack();
+    }
+
+    public function test_source_matching_ignores_tracking_but_preserves_product_query_parameters(): void
+    {
+        $attribute = $this->definition('Polarizado', 'boolean', false);
+        $product = $this->product('SOURCE');
+        $result = $this->proposal($attribute, $product);
+        $result['proposal']['catalog_attributes'][0]['source_url'] .= '/?utm_source=search#details';
+        $this->assertSame(1, $this->catalog->prepareForEditor($product, $result)['attribute_review']['accepted']);
+        $result['proposal']['catalog_attributes'][0]['source_url'] = 'https://manufacturer.example/model?variant=other';
+        $this->assertSame(0, $this->catalog->prepareForEditor($product, $result)['attribute_review']['accepted']);
+    }
+
+    public function test_product_update_saves_content_and_returns_attribute_drafts_after_failure(): void
+    {
+        Schema::table('products', function (Blueprint $table) {
+            foreach (['slug', 'highlights', 'stores', 'shipping_country_of_origin', 'shipping_hs_code'] as $column) $table->text($column)->nullable();
+            $table->boolean('shipping_is_dangerous_goods')->default(false);
+            $table->integer('updated_by')->nullable();
+        });
+        Schema::create('product_additional_categories', function (Blueprint $table) { $table->id(); $table->integer('product_id'); });
+        $feed = \Mockery::mock(\App\Services\ProductFeedRefreshService::class);
+        $feed->shouldReceive('markDirty')->zeroOrMoreTimes();
+        $this->app->instance(\App\Services\ProductFeedRefreshService::class, $feed);
+        $attribute = $this->definition('Polarizado', 'boolean', false);
+        $product = $this->product('HTTP-PARTIAL');
+        $row = $this->catalog->prepareForEditor($product, $this->proposal($attribute, $product))['attribute_review']['items'][0]['value'];
+        $row['ai_proposal'] = 'invalid';
+        $editor = User::factory()->create(['user_type' => User::TYPE_ADMIN_EDITOR]);
+        $response = $this->actingAs($editor)->putJson(route('admin.products.update', $product), [
+            'sku' => $product->sku, 'price' => 32, 'stock' => 7, 'catalog_values' => [$row],
+        ])->assertOk()->assertJsonPath('success', true)->assertJsonCount(1, 'attribute_errors');
+        $this->assertStringContainsString('/'.$product->id.'/edit', $response->json('redirect'));
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 32, 'stock' => 7]);
+        $this->assertDatabaseCount('product_attribute_values', 0);
+        $response->assertSessionHas('catalog_attribute_drafts');
+    }
+
+    public function test_pending_option_proposal_cannot_replace_a_new_manual_decision(): void
+    {
+        $attribute = $this->definition('Material');
+        $original = $this->catalog->saveOption($attribute, ['is_active' => true, 'translate' => $this->labels('Algodón')]);
+        $product = $this->product('CONCURRENT-OPTION');
+        $result = $this->newAttributeProposal($product, 'single');
+        $result['proposal']['catalog_attributes'][0]['code'] = $attribute->code;
+        $row = $this->catalog->prepareForEditor($product, $result)['attribute_review']['items'][0]['value'];
+        $this->assign($product, $attribute, ['options' => [$original->id]]);
+        $report = $this->catalog->saveEditorProduct($product, [$row], null);
+        $this->assertSame(0, $report['saved']);
+        $this->assertStringContainsString('cambió desde la investigación', $report['errors'][0]);
+        $this->assertDatabaseCount('catalog_attribute_options', 1);
+        $this->assertSame([$original->id], $this->catalog->effective($product)[$attribute->id]['options']);
+        $this->assertDatabaseHas('product_attribute_values', ['product_id' => $product->id, 'source' => 'manual']);
+    }
+
+    public function test_expired_pending_definitions_remain_visible_for_discard_or_regeneration(): void
+    {
+        $product = $this->product('EXPIRED-DRAFT');
+        $row = $this->catalog->prepareForEditor($product, $this->newAttributeProposal($product))['attribute_review']['items'][0]['value'];
+        $this->travel(25)->hours();
+        $this->assertTrue($this->catalog->editorDictionary($product, [$row])->contains('id', $row['attribute_id']));
+        $report = $this->catalog->saveEditorProduct($product, [$row], null);
+        $this->assertSame(0, $report['saved']);
+        $this->assertCount(1, $report['errors']);
+        $this->assertDatabaseCount('catalog_attributes', 0);
+        $this->travelBack();
+    }
+
+    public function test_mismatched_ai_signature_cannot_silently_create_a_manual_definition(): void
+    {
+        $product = $this->product('FORGED-PROVENANCE');
+        $row = $this->catalog->prepareForEditor($product, $this->newAttributeProposal($product))['attribute_review']['items'][0]['value'];
+        $row['ai_proposal'] = 'forged';
+        $report = $this->catalog->saveEditorProduct($product, [$row], null);
+        $this->assertSame(0, $report['saved']);
+        $this->assertDatabaseCount('catalog_attributes', 0);
+        $this->assertDatabaseCount('product_attribute_values', 0);
+    }
+
+    public function test_review_section_renders_with_pending_errors_and_preserved_drafts(): void
+    {
+        $product = $this->product('RENDER');
+        session()->flash('catalog_attribute_errors', ['Material: revisá la opción.']);
+        session()->flash('catalog_attribute_drafts', []);
+        $section = view('admin.catalog-attributes.product', ['item' => $product, 'errors' => new \Illuminate\Support\ViewErrorBag])->render();
+        $this->assertStringContainsString('data-attribute-review', $section);
+        $this->assertStringContainsString('El producto se guardó', $section);
+        $this->assertStringContainsString('Material: revisá la opción.', $section);
+        if ($path = getenv('SAX_ATTRIBUTE_REMAKE_HTML')) {
+            $modal = view('admin.catalog-attributes.modal')->render();
+            file_put_contents($path, '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/bootstrap.min.css"><link rel="stylesheet" href="/css/admin.css"></head><body class="sax-admin-body"><main class="container p-3"><form id="productEditForm">'.$section.'</form></main>'.$modal.'<script src="/bootstrap.bundle.min.js"></script><script src="/js/catalog-attributes-admin.js"></script></body></html>');
+        }
     }
 
     public function test_all_categories_are_enabled_and_seed_is_additive(): void

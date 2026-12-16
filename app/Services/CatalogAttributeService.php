@@ -173,6 +173,32 @@ class CatalogAttributeService
         });
     }
 
+    /** Product content and valid assignments survive an individual attribute error. */
+    public function saveEditorProduct(Product $product, array $rows, ?int $userId): array
+    {
+        $report = ['saved' => 0, 'errors' => [], 'rows' => []];
+        if (! $this->enabledFor($product)) return ['saved' => 0, 'errors' => ['El diccionario de atributos no está disponible.'], 'rows' => $rows];
+        if (count($rows) > 150) {
+            return ['saved' => 0, 'errors' => ['Atributos: se permiten hasta 150 asignaciones.'], 'rows' => $rows];
+        }
+        $seen = [];
+        foreach ($rows as $index => $row) {
+            try {
+                if (! is_array($row) || isset($seen[(string) ($row['attribute_id'] ?? '')])) {
+                    throw ValidationException::withMessages(['catalog_values' => 'Asignación inválida o repetida.']);
+                }
+                $seen[(string) ($row['attribute_id'] ?? '')] = true;
+                $this->saveProduct($product, [$row], $userId);
+                $report['saved']++;
+            } catch (ValidationException $exception) {
+                $name = is_array($row) ? CatalogAttribute::find((int) ($row['attribute_id'] ?? 0))?->label() : null;
+                $report['errors'][] = ($name ?: 'Atributo').': '.collect($exception->errors())->flatten()->implode(' ');
+                if (is_array($row)) $report['rows'][$index] = $row;
+            }
+        }
+        return $report;
+    }
+
     private function validatedValue(CatalogAttribute $attribute, array $row, ?ProductAttributeValue $existing = null): array
     {
         $rules = match ($attribute->data_type) {
@@ -224,12 +250,17 @@ class CatalogAttributeService
         $rows = (array) data_get($result, 'proposal.catalog_attributes', []);
         $urls = collect(data_get($result, 'research.validation_sources', data_get($result, 'research.sources', [])))->pluck('url')->all();
         $available = $this->enabledFor($product);
+        $protected = $available ? ProductAttributeValue::where('product_id', $product->id)->where('source', 'manual')->pluck('attribute_id')->all() : [];
         $effective = $available ? $this->effective($product) : [];
         $items = [];
         $seen = [];
         foreach ($rows as $row) {
             $row = is_array($row) ? $row : [];
-            $item = ['code' => (string) ($row['code'] ?? ''), 'status' => 'rejected'];
+            if ($available) $row = $this->normalizeProposal($row);
+            $item = ['code' => (string) ($row['code'] ?? ''), 'status' => 'rejected',
+                'name' => data_get($row, 'new_definition.labels.es', $row['code'] ?? 'Atributo'),
+                'candidate' => collect($row)->only(['option_codes', 'boolean_value', 'number_value'])->all(),
+                'evidence' => ['url' => $row['source_url'] ?? '', 'text' => $row['evidence'] ?? '']];
             $reason = null;
             $attribute = null;
             if (! $available) $reason = 'El diccionario de atributos no está disponible.';
@@ -237,7 +268,7 @@ class CatalogAttributeService
             elseif (($row['confidence'] ?? '') !== 'high') $reason = 'La confianza no es alta.';
             elseif (! is_string($row['evidence'] ?? null) || trim($row['evidence']) === '') $reason = 'Falta evidencia textual.';
             elseif (($row['product_sku'] ?? '') !== (string) $product->sku || ($row['variant_match'] ?? false) !== true) $reason = 'No coincide el SKU o la variante exacta.';
-            elseif (! in_array($row['source_url'] ?? '', $urls, true)) $reason = 'La URL de evidencia no pertenece a las fuentes consultadas.';
+            elseif ($this->evidenceUrl($row['source_url'] ?? '') === '' || ! in_array($this->evidenceUrl($row['source_url'] ?? ''), array_map($this->evidenceUrl(...), $urls), true)) $reason = 'La URL de evidencia no pertenece a las fuentes consultadas.';
             else {
                 $attribute = CatalogAttribute::where('is_active', true)->where('code', $item['code'])->first();
                 if (! $attribute && $allowNewAttributes && is_array($row['new_definition'] ?? null)) {
@@ -249,11 +280,18 @@ class CatalogAttributeService
                 }
                 elseif (! $attribute) $reason = 'El atributo no existe o está desactivado.';
                 elseif (isset($seen[$attribute->id])) $reason = 'La propuesta repite el atributo.';
-                elseif (isset($effective[$attribute->id]) || ProductAttributeValue::where('product_id', $product->id)->where('attribute_id', $attribute->id)->exists()) $reason = 'Existe un valor propio, heredado o una decisión protegida.';
+                elseif (in_array($attribute->id, $protected) || (isset($effective[$attribute->id]) && (($effective[$attribute->id]['source'] ?? 'manual') === 'manual' || $effective[$attribute->id]['mode'] !== 'value'))) $reason = 'El valor fue revisado manualmente. Podés editarlo en los atributos asignados.';
                 else {
                     $codes = $row['option_codes'] ?? [];
                     $options = is_array($codes) ? $attribute->options()->where('is_active', true)->whereIn('code', $codes)->pluck('id')->all() : [];
-                    if (! is_array($codes) || count($options) !== count($codes)) $reason = 'Las opciones no existen, están desactivadas o se repiten.';
+                    if (is_array($codes) && count($options) !== count($codes) && $allowNewAttributes && is_array($row['new_definition'] ?? null)) {
+                        try {
+                            $item = $this->reviewOptionExtension($attribute, $row) + $item;
+                        } catch (ValidationException $exception) {
+                            $reason = collect($exception->errors())->flatten()->implode(' ');
+                        }
+                    }
+                    elseif (! is_array($codes) || count($options) !== count($codes)) $reason = 'La opción no está en el diccionario. La IA debe proponer su definición para poder revisarla.';
                     else {
                         try {
                             $value = $this->validatedValue($attribute, ['options' => $options, 'boolean' => $row['boolean_value'] ?? null, 'number' => $row['number_value'] ?? null]);
@@ -270,6 +308,12 @@ class CatalogAttributeService
             if ($item['status'] === 'accepted' && isset($item['dictionary_item'])) {
                 if (isset($seen['new:'.$item['code']])) { $item['status'] = 'rejected'; $reason = 'La propuesta repite el atributo.'; }
                 $seen['new:'.$item['code']] = true;
+            }
+            if ($attribute) {
+                $item['name'] = $attribute->label();
+                $item['base_value'] = $effective[$attribute->id] ?? null;
+                $item['replacement'] = isset($effective[$attribute->id]);
+                if ($item['status'] === 'accepted') $seen[$attribute->id] = true;
             }
             $item['reason'] = $reason;
             $items[] = $item;
@@ -292,7 +336,8 @@ class CatalogAttributeService
             $item['value']['ai_proposal'] = Crypt::encryptString(json_encode([
                 'product_id' => (int) $product->id, 'identity' => $this->proposalIdentity($product),
                 'expires_at' => now()->addDay()->timestamp, 'value' => $item['value'], 'evidence' => $item['evidence'],
-                'definition_revision' => isset($item['dictionary_item']) ? null : CatalogAttribute::findOrFail($item['value']['attribute_id'])->revision,
+                'definition_revision' => $item['value']['attribute_id'] > 0 ? CatalogAttribute::findOrFail($item['value']['attribute_id'])->revision : null,
+                'base_value' => $item['base_value'] ?? null,
                 'pending_definition' => $item['dictionary_item'] ?? null,
             ], JSON_THROW_ON_ERROR));
             if (isset($item['dictionary_item'])) $item['value']['pending_definition'] = $item['value']['ai_proposal'];
@@ -302,6 +347,80 @@ class CatalogAttributeService
         // Keep the complete validation set on the server; only three sources are displayed.
         unset($result['research']['validation_sources']);
         return $result;
+    }
+
+    private function evidenceUrl(mixed $url): string
+    {
+        if (! is_string($url)) return '';
+        $parts = parse_url(trim($url));
+        if (! is_array($parts) || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host'])) return '';
+        parse_str($parts['query'] ?? '', $query);
+        foreach (array_keys($query) as $key) {
+            if (str_starts_with(strtolower($key), 'utm_') || in_array(strtolower($key), ['gclid', 'fbclid'], true)) unset($query[$key]);
+        }
+        ksort($query);
+        return strtolower($parts['scheme']).'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .rtrim($parts['path'] ?? '', '/').($query ? '?'.http_build_query($query) : '');
+    }
+
+    private function normalizeProposal(array $row): array
+    {
+        $definition = $row['new_definition'] ?? null;
+        if (! is_array($definition)) return $row;
+        $label = data_get($definition, 'labels.es');
+        if (! is_string($label) || trim($label) === '') return $row;
+        $attribute = $this->dictionary()->first(fn ($item) => $item['code'] === ($row['code'] ?? '')
+            || Str::slug($item['translations']['es'] ?? '') === Str::slug($label));
+        $row['code'] = $attribute['code'] ?? Str::slug($label, '_');
+        $mapping = [];
+        foreach (($definition['options'] ?? []) as $index => $option) {
+            $name = data_get($option, 'labels.es');
+            if (! is_string($name) || trim($name) === '') continue;
+            $existing = collect($attribute['options'] ?? [])->first(fn ($item) => $item['code'] === ($option['code'] ?? '')
+                || Str::slug($item['translations']['es'] ?? '') === Str::slug($name));
+            $code = $existing['code'] ?? Str::slug($name, '_');
+            $mapping[(string) ($option['code'] ?? '')] = $code;
+            $definition['options'][$index]['code'] = $code;
+        }
+        if (is_array($row['option_codes'] ?? null)) $row['option_codes'] = array_map(fn ($code) => $mapping[$code] ?? $code, $row['option_codes']);
+        $row['new_definition'] = $definition;
+        return $row;
+    }
+
+    private function reviewOptionExtension(CatalogAttribute $attribute, array $row): array
+    {
+        $definition = $row['new_definition'];
+        Validator::make($row, [
+            'new_definition.type' => 'required|in:single,multiple',
+            'new_definition.options' => 'required|array|min:1|max:30',
+            'new_definition.options.*.code' => ['required', 'string', 'max:80', 'distinct', 'regex:/^[a-z0-9_]+$/'],
+            'new_definition.options.*.labels.es' => 'required|string|max:255',
+            'new_definition.options.*.labels.pt' => 'required|string|max:255',
+            'new_definition.options.*.labels.en' => 'required|string|max:255',
+            'option_codes' => 'required|array|min:1|max:30', 'option_codes.*' => 'required|string|distinct',
+        ])->validate();
+        if ($attribute->data_type !== $definition['type'] || filled($definition['unit'] ?? null)
+            || ($attribute->data_type === 'single' && count($row['option_codes']) !== 1)) {
+            throw ValidationException::withMessages(['catalog_values' => 'La propuesta debe conservar el tipo y unidad del atributo existente.']);
+        }
+        $dictionary = $this->dictionary()->firstWhere('id', $attribute->id);
+        $selected = [];
+        foreach ($row['option_codes'] as $code) {
+            $option = collect($dictionary['options'])->firstWhere('code', $code);
+            if ($option && ! $option['active']) throw ValidationException::withMessages(['catalog_values' => 'La opción está desactivada. Revisala en el diccionario.']);
+            if (! $option) {
+                $new = collect($definition['options'])->firstWhere('code', $code);
+                if (! $new) throw ValidationException::withMessages(['catalog_values' => 'Falta la definición de una opción propuesta.']);
+                $option = ['id' => -hexdec(substr(hash('sha256', $attribute->code.':'.$code), 0, 10)), 'code' => $code,
+                    'name' => $new['labels']['es'], 'translations' => $new['labels'], 'active' => true];
+                $dictionary['options'][] = $option;
+            }
+            $selected[] = $option['id'];
+        }
+        $dictionary['pending_options'] = true;
+        return ['status' => 'accepted', 'dictionary_item' => $dictionary,
+            'value' => ['attribute_id' => $attribute->id, 'mode' => 'value', 'options' => $selected, 'boolean' => null, 'number' => null],
+            'evidence' => ['url' => $row['source_url'], 'text' => $row['evidence']]];
     }
 
     private function reviewNewDefinition(array $row): array
@@ -374,7 +493,8 @@ class CatalogAttributeService
         }
         $attribute = CatalogAttribute::where('code', $definition['code'])->lockForUpdate()->first();
         if ($attribute) {
-            if (! $attribute->is_active || $attribute->data_type !== $definition['type'] || $attribute->unit !== $definition['unit']) {
+            if (! $attribute->is_active || $attribute->data_type !== $definition['type'] || $attribute->unit !== $definition['unit']
+                || (isset($definition['pending_options']) && $signed['definition_revision'] !== $attribute->revision)) {
                 throw ValidationException::withMessages(['catalog_values' => 'El atributo ya existe con otra definición. Volvé a generar la propuesta.']);
             }
         } else {
@@ -390,11 +510,12 @@ class CatalogAttributeService
                 'translate'=>$this->definitionTranslations($definition['translations'])]);
 
         }
-        if (isset($this->effective($product)[$attribute->id]) || ProductAttributeValue::where('product_id', $product->id)->where('attribute_id', $attribute->id)->exists()) {
+        if (! isset($definition['pending_options']) && (isset($this->effective($product)[$attribute->id]) || ProductAttributeValue::where('product_id', $product->id)->where('attribute_id', $attribute->id)->exists())) {
             throw ValidationException::withMessages(['catalog_values'=>'El atributo ya tiene un valor o una decisión protegida. Volvé a generar la propuesta.']);
         }
         $map = [];
         foreach ($definition['options'] as $option) {
+            if (! in_array((string) $option['id'], array_map('strval', $row['options'] ?? []), true)) continue;
             $saved = $attribute->options()->where('code', $option['code'])->first();
             if (! $saved) {
                 $saved = $this->saveOption($attribute, ['is_active'=>true, 'translate'=>$this->definitionTranslations($option['translations'])]);
@@ -404,6 +525,9 @@ class CatalogAttributeService
         }
         $selected = array_map('strval', $row['options'] ?? []);
         if (array_diff($selected, array_keys($map))) throw ValidationException::withMessages(['catalog_values'=>'La opción del atributo nuevo no es válida.']);
+        if (filled($row['ai_proposal'] ?? null) && $row['ai_proposal'] !== $row['pending_definition']) {
+            throw ValidationException::withMessages(['catalog_values' => 'La firma de la propuesta no coincide. Revisá el valor manualmente o volvé a investigar.']);
+        }
         $original = $signed['value'];
         $unchanged = ($row['ai_proposal'] ?? null) === $row['pending_definition']
             && array_map('strval', $original['options']) === $selected
@@ -428,7 +552,8 @@ class CatalogAttributeService
             if (empty($row['pending_definition'])) continue;
             try {
                 $signed = json_decode(Crypt::decryptString($row['pending_definition']), true, 512, JSON_THROW_ON_ERROR);
-                if ($signed['product_id'] === (int) $product->id && $signed['expires_at'] >= now()->timestamp && is_array($signed['pending_definition'] ?? null)) {
+                if ($signed['product_id'] === (int) $product->id && is_array($signed['pending_definition'] ?? null)) {
+                    $dictionary = $dictionary->reject(fn ($item) => $item['id'] === $signed['pending_definition']['id']);
                     $dictionary->push($signed['pending_definition']);
                 }
             } catch (\Throwable) { /* Invalid proposals cannot create definitions. */ }
@@ -448,22 +573,24 @@ class CatalogAttributeService
 
     private function verifiedEditorProvenance(Product $product, CatalogAttribute $attribute, array $row, array $data, array $options, ?ProductAttributeValue $existing): array
     {
+        $reason = 'La firma de la propuesta no es válida. Descartá esa sugerencia y volvé a investigar.';
         try {
             $signed = json_decode(Crypt::decryptString($row['ai_proposal']), true, 512, JSON_THROW_ON_ERROR);
             $value = $signed['value'];
-            $effective = $this->effective($product);
-            $matches = (int) $signed['product_id'] === (int) $product->id
-                && $signed['identity'] === $this->proposalIdentity($product) && $signed['expires_at'] >= now()->timestamp
-                && ! $existing && ! isset($effective[$attribute->id]) && $attribute->is_active
-                && $signed['definition_revision'] === $attribute->revision
-                && $row['mode'] === 'value' && (int) $value['attribute_id'] === (int) $attribute->id
-                && $value['options'] === $options && $value['boolean'] === $data['boolean_value']
-                && (string) $value['number'] === (string) $data['number_value'];
-            if ($matches) return ['source' => 'ai', 'evidence' => $signed['evidence']];
+            $current = $this->effective($product)[$attribute->id] ?? null;
+            if ((int) $signed['product_id'] !== (int) $product->id) $reason = 'La propuesta pertenece a otro producto.';
+            elseif ($signed['identity'] !== $this->proposalIdentity($product)) $reason = 'Cambió la marca, talla, color o referencia investigada. Volvé a investigar con los datos actuales.';
+            elseif ($signed['expires_at'] < now()->timestamp) $reason = 'La propuesta venció después de 24 horas. Volvé a investigar o ingresá un valor manual.';
+            elseif (($signed['base_value'] ?? null) !== $current) $reason = 'El valor guardado cambió desde la investigación. Revisá el valor actual antes de reemplazarlo.';
+            elseif (! $attribute->is_active || $signed['definition_revision'] !== $attribute->revision) $reason = 'Cambió la definición del atributo. Revisá el diccionario.';
+            elseif ($row['mode'] !== 'value' || (int) $value['attribute_id'] !== (int) $attribute->id
+                || $value['options'] !== $options || $value['boolean'] !== $data['boolean_value']
+                || (string) $value['number'] !== (string) $data['number_value']) $reason = 'El valor editado conserva una firma de IA anterior. Revisalo como valor manual.';
+            else return ['source' => 'ai', 'evidence' => $signed['evidence']];
         } catch (\Throwable) {
-            // A modified or expired token must not silently become a manual assignment.
+            // Unauthenticated proposals never become manual assignments implicitly.
         }
-        throw ValidationException::withMessages(['catalog_values' => 'La propuesta IA cambió, expiró o pertenece a otra variante. Revisá el atributo o generá una nueva propuesta.']);
+        throw ValidationException::withMessages(['catalog_values' => $reason]);
     }
 
     public function applyAi(Product $product, array $result, ?int $userId): int
@@ -477,7 +604,7 @@ class CatalogAttributeService
             $review = $this->prepareForEditor($product, $result)['attribute_review'];
             $applied = 0;
             foreach ($review['items'] as $item) {
-                if ($item['status'] !== 'accepted') continue;
+                if ($item['status'] !== 'accepted' || ($item['replacement'] ?? false)) continue;
                 $row = $item['value'];
                 if (isset($row['pending_definition'])) {
                     $row = $this->materializeDefinition($product, $row);

@@ -67,7 +67,7 @@ class OrderObserver implements ShouldHandleEventsAfterCommit
             }
 
             $customerPayments = [
-                'paid' => ['customer_payment_paid', 'Pagamento aprovado', "O pagamento do pedido #{$reference} foi aprovado."],
+                'paid' => ['customer_payment_paid', 'Pagamento registrado corretamente', "O pagamento do pedido #{$reference} foi registrado. Acompanhe seu pedido para consultar as próximas etapas."],
                 'failed' => ['customer_payment_failed', 'Pagamento não aprovado', "Não foi possível aprovar o pagamento do pedido #{$reference}. Verifique o pedido para tentar novamente."],
                 'refunded' => ['customer_payment_refunded', 'Pagamento reembolsado', "O pagamento do pedido #{$reference} foi reembolsado."],
             ];

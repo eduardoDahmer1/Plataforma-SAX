@@ -48,62 +48,81 @@ test('dropdown searches translated labels and shows an empty state', () => {
 
 
 function reviewFixture(items, protectedIds = [], dirtyIds = []) {
-    const box = {textContent:'', children:[], append(child) {this.children.push(child);}};
+    const element = (tag, text) => ({tag, text, dataset:{}, children:[], append(...children) {this.children.push(...children);}, replaceChildren() {this.children=[];}, remove() {this.removed=true;}});
+    const box = element('div');
+    const panel = element('section');
     const added = [];
     const context = {
-        dictionary:[{id:1,code:'polarizado',name:'Polarizado',active:true}],
-        renderDictionary() {},
+        dictionary:[{id:1,code:'polarizado',name:'Polarizado',type:'boolean',active:true,options:[]}],
+        renderDictionary() {}, valueLabel(a,v) {return typeof v.boolean === 'boolean' ? (v.boolean ? 'Sí' : 'No') : '';},
         effective:{}, chosen:new Map(dirtyIds.map(id => [id,{dirty:true}])),
-        read() {return protectedIds;},
-        root:{open:false, querySelector() {return box;}, dispatchEvent() {}},
-        feedback(text) {box.textContent=text;},
-        node(tag,text) {return {tag,text,children:[],append(child) {this.children.push(child);}};},
-        addRow(a,state) {added.push(state);context.chosen.set(a.id,state);}, Event:class {},
+        read() {return protectedIds;}, rows:{querySelector() {return null;}},
+        root:{open:false, querySelector(selector) {return selector === '[data-attribute-review]' ? panel : box;}, dispatchEvent() {}},
+        feedback(text) {box.textContent=text;}, node:element,
+        button(text, action) {return {...element('button',text),action};},
+        addRow(a,state) {added.push(state);context.chosen.set(a.id,state);}, Event:class {}, URL,
     };
     vm.createContext(context);
     vm.runInContext(source.slice(source.indexOf('    function showAttributeReview('), source.indexOf('    function matchingAttributes(')), context);
     context.showAttributeReview({attribute_review:{items}});
-    return {context,box,added};
+    const cards = panel.children.filter(el => el.tag === 'article');
+    const accept = index => cards[index].children.find(el => el.tag === 'div').children.find(el => /Usar propuesta|Reemplazar valor IA/.test(el.text))?.action();
+    return {context,box,panel,cards,added,accept};
 }
-const accepted = {code:'polarizado',status:'accepted',value:{attribute_id:1,mode:'value',boolean:true,options:[],ai_proposal:'server-signed'}};
+const accepted = {code:'polarizado',status:'accepted',evidence:{text:'Manufacturer confirms polarization',url:'https://manufacturer.example/model'},value:{attribute_id:1,mode:'value',boolean:true,options:[],ai_proposal:'server-signed'}};
 
-test('review opens the section, counts accepted/rejected values and shows reasons', () => {
-    const {context,box,added} = reviewFixture([accepted,{code:'unknown',status:'rejected',reason:'Falta evidencia textual.'}]);
+test('proposals are separate from assignments until explicitly accepted', () => {
+    const {context,box,cards,added,accept}=reviewFixture([accepted]);
     assert.equal(context.root.open,true);
-    assert.match(box.textContent,/2 sugeridos, 1 aceptados, 1 rechazados/);
-    assert.match(box.children[0].children[0].text,/Falta evidencia/);
+    assert.equal(added.length,0);
+    assert.match(box.textContent,/1 sugerencias para revisar/);
+    assert(cards[0].children.some(el => el.tag === 'blockquote' && /polarization/.test(el.text)));
+    accept(0);
     assert.equal(added[0].ai_proposal,'server-signed');
     assert.equal(added[0].dirty,true);
 });
 
-test('review never overwrites protected or locally edited attributes', () => {
+test('rejections display their proposed value and a specific reason', () => {
+    const {cards,added}=reviewFixture([{code:'polarizado',status:'rejected',candidate:{boolean_value:false},reason:'Falta evidencia textual.'}]);
+    assert.equal(added.length,0);
+    assert(cards[0].children.some(el => el.text === 'Propuesto: No'));
+    assert(cards[0].children.some(el => /Falta evidencia/.test(el.text || '')));
+});
+
+test('manual values and local edits survive attempts to use a proposal', () => {
     for (const [protectedIds,dirtyIds] of [[[1],[]],[[],[1]]]) {
-        const {box,added}=reviewFixture([accepted],protectedIds,dirtyIds);
+        const {cards,added,accept}=reviewFixture([accepted],protectedIds,dirtyIds);
+        accept(0);
         assert.equal(added.length,0);
-        assert.match(box.textContent,/1 sugeridos, 0 aceptados, 1 rechazados/);
-        assert.match(box.children[0].children[0].text,/protegida|cambios pendientes/);
+        assert(cards[0].children.some(el => /manualmente|cambios pendientes/.test(el.textContent || el.text || '')));
     }
 });
 
-test('empty review explicitly reports zero attributes without inventing values', () => {
-    const {box,added}=reviewFixture([]);
-    assert.match(box.textContent,/0 sugeridos, 0 aceptados, 0 rechazados/);
+test('empty research keeps manual entry available', () => {
+    const {panel,added}=reviewFixture([]);
     assert.equal(added.length,0);
-    assert.match(box.children[0].text,/No se encontraron/);
+    assert(panel.children.some(el => /cargar atributos manualmente/.test(el.text || '')));
 });
 
-test('unsigned proposals cannot be accepted by the editor', () => {
-    const {box,added}=reviewFixture([{...accepted,value:{attribute_id:1,mode:'value',boolean:true}}]);
+test('unsigned candidates cannot be accepted as AI facts', () => {
+    const {cards,added,accept}=reviewFixture([{...accepted,value:{...accepted.value,ai_proposal:null}}]);
+    accept(0);
     assert.equal(added.length,0);
-    assert.match(box.textContent,/0 aceptados, 1 rechazados/);
+    assert(cards[0].children.some(el => /Falta una propuesta validada/.test(el.text || '')));
 });
 
-
-test('new definitions appear immediately with their pending token and editable value', () => {
-    const definition = {id:-123,code:'resistente_al_agua',name:'Resistente al agua',active:true,pending:true};
-    const value = {attribute_id:-123,mode:'value',boolean:true,options:[],ai_proposal:'signed',pending_definition:'signed'};
-    const {context,added} = reviewFixture([{code:definition.code,status:'accepted',dictionary_item:definition,value}]);
+test('new definitions remain drafts until chosen', () => {
+    const definition={id:-123,code:'resistente_al_agua',name:'Resistente al agua',type:'boolean',active:true,pending:true};
+    const value={attribute_id:-123,mode:'value',boolean:true,options:[],ai_proposal:'signed',pending_definition:'signed'};
+    const {context,added,accept}=reviewFixture([{code:definition.code,status:'accepted',dictionary_item:definition,value}]);
+    assert.equal(context.dictionary.some(a => a.id === -123),false);
+    assert.equal(added.length,0);
+    accept(0);
     assert.equal(context.dictionary.find(a => a.id === -123).pending,true);
     assert.equal(added[0].pending_definition,'signed');
-    assert.equal(added[0].boolean,true);
+});
+
+test('unsafe evidence links are never rendered as clickable sources', () => {
+    const {cards}=reviewFixture([{...accepted,evidence:{text:'Some evidence',url:'javascript:alert(1)'}}]);
+    assert.equal(cards[0].children.filter(el => el.tag === 'a').length,0);
 });

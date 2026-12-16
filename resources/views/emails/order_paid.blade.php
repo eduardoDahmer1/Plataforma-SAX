@@ -1,6 +1,6 @@
 @extends('layout.email')
 
-@section('title', app('translator')->get('messages.email_order_paid_title', [], $emailLocale ?? 'pt_BR'))
+@section('title', \App\Support\OrderPaymentPresentation::title($emailLocale ?? 'pt_BR'))
 
 @section('content')
 
@@ -15,14 +15,14 @@
 
         $copy = [
             'hello' => $translate('email_order_hello'),
-            'intro' => $translate('email_order_paid_intro'),
-            'intro2' => $translate('email_order_paid_preparing'),
+            'intro' => \App\Support\OrderPaymentPresentation::title($locale),
+            'intro2' => \App\Support\OrderPaymentPresentation::description($order, $locale),
             'number' => $translate('email_order_number'),
             'date' => $translate('email_order_date'),
             'payment' => $translate('email_order_payment'),
             'total' => $translate('email_order_total'),
             'track' => $translate('email_order_paid_track'),
-            'paid_title' => $translate('email_order_paid_status'),
+            'paid_title' => \App\Support\OrderPaymentPresentation::title($locale),
             'method_deposito' => $translate('email_order_bank_deposit'),
             'items' => $translate('email_order_items'),
             'qty' => $translate('email_order_quantity'),

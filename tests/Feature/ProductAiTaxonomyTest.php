@@ -5,8 +5,6 @@ use App\Http\Controllers\Admin\ProductAiTaxonomyController;
 use App\Services\StoreTaxonomyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Tests\Support\UsesProductAiDatabase;
 use Tests\TestCase;
 
@@ -16,10 +14,6 @@ class ProductAiTaxonomyTest extends TestCase
 
     public function test_creation_reuses_duplicates_and_preserves_parent_relationships(): void
     {
-        Schema::create('childcategories', function (Blueprint $table) {
-            $table->id(); $table->string('name'); $table->string('slug');
-            $table->integer('category_id'); $table->integer('subcategory_id'); $table->timestamps();
-        });
         $parent = DB::table('categories')->insertGetId(['name' => 'Moda', 'slug' => 'moda']);
         $controller = app(ProductAiTaxonomyController::class);
         $taxonomy = app(StoreTaxonomyService::class);

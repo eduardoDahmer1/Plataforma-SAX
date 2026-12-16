@@ -17,6 +17,17 @@ class RegistrationProtectionServiceTest extends TestCase
         $this->assertNull($service->suspiciousNameReason('Maria da Silva'));
     }
 
+    public function test_it_rejects_the_reported_enumeration_probe_names(): void
+    {
+        $service = app(RegistrationProtectionService::class);
+
+        foreach (['Enum Probe', 'ENUM PROBE', 'Enum_Probe', 'Enum-Probe 2'] as $name) {
+            $this->assertNotNull($service->suspiciousNameReason($name), $name);
+        }
+
+        $this->assertNull($service->suspiciousNameReason('Maria Probert'));
+    }
+
     public function test_form_token_is_required_and_honeypot_is_rejected(): void
     {
         config()->set('services.turnstile.enabled', false);

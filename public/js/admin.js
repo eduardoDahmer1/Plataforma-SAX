@@ -944,37 +944,6 @@ async function translateProductField(type, options = {}) {
     }
 }
 
-async function autoPopulateProductTranslations() {
-    if (!document.getElementById('productEditForm')) return;
-
-    const nameFields = ['pt', 'es', 'en'].map(language => document.getElementById(`real-name-${language}`));
-    if (nameFields.some(field => !field)) return;
-
-    const namesIncomplete = nameFields.some(field => !field.value.trim());
-    let nameFilled = false;
-    if (namesIncomplete) {
-        const originalName = document.getElementById('external_name')?.value?.trim()
-            || nameFields.find(field => field.value.trim())?.value;
-        nameFilled = await translateProductField('name', {
-            automatic: true,
-            silent: true,
-            onlyWhenIncomplete: true,
-            sourceValue: originalName
-        });
-    }
-
-    if (nameFilled) {
-        window.saxToast && saxToast('info', 'Nome preenchido automaticamente. Revise antes de salvar.');
-    }
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    // Aguarda o TinyMCE carregar o conteúdo inicial antes do preenchimento automático.
-    setTimeout(() => autoPopulateProductTranslations().catch(error => {
-        console.error('Falha no preenchimento editorial automático:', error);
-    }), 700);
-});
-
 // ── Image preview genérico (.img-trigger + data-prev) ─────────
 // Cubre: bridal, cafe_bistro, palace, institucional
 document.addEventListener('change', function(e) {

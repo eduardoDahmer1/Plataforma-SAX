@@ -339,7 +339,7 @@ class BancardV2Controller extends Controller
         $pygSymbol = $this->resolvePygSymbol();
 
         if (is_array($displayPayload) && (string) data_get($displayPayload, 'shopProcessId') === $shopProcessId) {
-            return view('payment.bancard-v2-success', $displayPayload + ['pygSymbol' => $pygSymbol]);
+            return view('payment.bancard-v2-success', $displayPayload + ['pygSymbol' => $pygSymbol, 'order' => $order]);
         }
 
         $confirmation = $this->bancard->fetchSingleBuyConfirmation($shopProcessId);
@@ -351,6 +351,7 @@ class BancardV2Controller extends Controller
             'amount' => $displayPayload['amount'],
             'responseDescription' => $displayPayload['responseDescription'],
             'pygSymbol' => $pygSymbol,
+            'order' => $order,
         ]);
     }
 
@@ -359,10 +360,10 @@ class BancardV2Controller extends Controller
         if (auth()->check() && (int) auth()->id() === (int) $order->user_id) {
             return redirect()->route('bancard.v2.success', [
                 'shop_process_id' => (string) $order->shop_process_id,
-            ])->with('success', 'Pagamento Bancard V2 confirmado!');
+            ])->with('success', __('messages.payment_registered_title'));
         }
 
-        return redirect()->route('home')->with('success', 'Pagamento Bancard V2 confirmado!');
+        return redirect()->route('home')->with('success', __('messages.payment_registered_title'));
     }
 
     private function redirectAfterFailure(Order $order): RedirectResponse

@@ -172,7 +172,7 @@
                                     @endif
                                     <p class="mb-1">{{ $order->district ?? '-' }}</p>
                                     <p class="mb-0 text-muted text-uppercase tracking-tighter" style="font-size: 10px;">
-                                        {{ $order->city ?? '-' }} / {{ $order->state ?? '-' }} — {{ $order->country ?? 'PY' }}
+                                        {{ $order->city ?? '-' }} / {{ $order->state ?? '-' }} — {{ \App\Support\CountrySupport::name($order->country ?: 'PY') }}
                                     </p>
                                     <p class="mt-2 mb-0 badge bg-dark-subtle text-dark fw-normal">CEP: {{ $order->cep ?? '-' }}</p>
                                 </div>
@@ -596,7 +596,7 @@
                         <p class="mb-1">Documento: <span class="text-dark fw-bold">{{ $order->document ?? '-' }}</span></p>
 
                         @if($order->user && $order->user->country)
-                            <p class="mb-1">País: <span class="text-dark">{{ $order->user->country }}</span></p>
+                            <p class="mb-1">País: <span class="text-dark">{{ \App\Support\CountrySupport::name($order->user->country) }}</span></p>
                         @endif
 
                         @if($order->user && $order->user->additional_info)

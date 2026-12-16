@@ -37,16 +37,7 @@
                             <td>
                                 <div class="status-indicator-sax {{ $status }}">
                                     <span class="dot"></span>
-                                    @switch($status)
-                                        @case('pending') {{ __('messages.status_pending') }} @break
-                                        @case('processing') {{ __('messages.status_processing') }} @break
-                                        @case('completed') {{ __('messages.status_completed') }} @break
-                                        @case('paid') {{ __('messages.status_paid') }} @break
-                                        @case('failed') {{ __('messages.status_failed') }} @break
-                                        @case('canceled') 
-                                        @case('cancelled') {{ __('messages.status_canceled') }} @break
-                                        @default {{ __('messages.status_unknown') }}
-                                    @endswitch
+                                    {{ \App\Support\OrderPaymentPresentation::statusLabel($order) }}
                                 </div>
                             </td>
                             <td class="text-end">
@@ -83,16 +74,7 @@
                         <div class="mb-3">
                             <span class="sax-label-min">{{ __('messages.status') }}</span>
                             <span class="status-text-mobile {{ $status }}">
-                                @switch($status)
-                                    @case('pending') {{ __('messages.status_pending') }} @break
-                                    @case('processing') {{ __('messages.status_processing') }} @break
-                                    @case('completed') {{ __('messages.status_completed') }} @break
-                                    @case('paid') {{ __('messages.status_paid') }} @break
-                                    @case('failed') {{ __('messages.status_failed') }} @break
-                                    @case('canceled') 
-                                    @case('cancelled') {{ __('messages.status_canceled') }} @break
-                                    @default {{ __('messages.status_unknown') }}
-                                @endswitch
+                                {{ \App\Support\OrderPaymentPresentation::statusLabel($order) }}
                             </span>
                         </div>
                     </div>

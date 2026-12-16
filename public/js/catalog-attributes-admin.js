@@ -112,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (data.option_id && !optionEditing) {
                         state.options = data.item.type === 'single' ? [data.option_id] : [...new Set([...state.options, data.option_id])];
                         state.mode = 'value'; state.dirty = true;
+                        delete state.ai_proposal; state.source = 'manual';
                     }
                     renderRow(data.item, state);
                 }
@@ -234,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = node('label',attribute.name + (attribute.unit ? ' (' + attribute.unit + ')' : '') + (!attribute.active ? ' · desactivado' : ''),'product-attributes__name');
         name.htmlFor = `catalogAttributeValue${attribute.id}`;
         heading.append(name);
-        if (attribute.pending) heading.append(node('span', 'Nuevo · se crea al guardar', 'small text-muted'));
+
         const provenance = node('span', 'IA', 'product-attributes__ai');
         provenance.title = 'Origen: IA'; provenance.setAttribute('aria-label', 'Origen: IA');
         provenance.hidden = !(state.ai_proposal || state.source === 'ai'); heading.append(provenance);
@@ -250,9 +251,21 @@ document.addEventListener('DOMContentLoaded', () => {
         actionMenu.setAttribute('aria-labelledby', actionToggle.id);
         const editTitle = node('div','Diccionario','dropdown-header');
         const editAttribute = button('Editar atributo',()=>{ returnToManager = false; openDefinition(attribute); },'dropdown-item');
-        if (!attribute.pending) actionMenu.append(editTitle, editAttribute);
-        if (attribute.pending) actionMenu.append(button('Descartar atributo', () => { chosen.delete(attribute.id); wrap.remove(); dictionary = dictionary.filter(a => a.id !== attribute.id); renderDictionary(); }, 'dropdown-item'));
-        if (!attribute.pending && ['single','multiple'].includes(attribute.type) && attribute.active) actionMenu.append(button('Crear opción',()=>{ returnToManager = false; openDefinition(null,attribute); },'dropdown-item'));
+        if (!attribute.pending && !attribute.pending_options) actionMenu.append(editTitle, editAttribute);
+        if (!effective[attribute.id]) actionMenu.append(button('Quitar del producto', () => {
+            chosen.delete(attribute.id); wrap.remove();
+            if (attribute.pending) dictionary = dictionary.filter(a => a.id !== attribute.id);
+            renderDictionary(); root.dispatchEvent(new Event('change', {bubbles:true}));
+        }, 'dropdown-item'));
+        if (!attribute.pending && !attribute.pending_options && ['single','multiple'].includes(attribute.type) && attribute.active) actionMenu.append(button('Crear opción',()=>{ returnToManager = false; openDefinition(null,attribute); },'dropdown-item'));
+        if (effective[attribute.id]) actionMenu.append(button('Restaurar valor guardado', () => {
+            const original = dictionary.find(a => a.id === attribute.id);
+            const clean = {...original, options:original.options.filter(o => o.id > 0)};
+            delete clean.pending_options;
+            dictionary = dictionary.filter(a => a.id !== clean.id).concat(clean);
+            chosen.delete(clean.id); wrap.remove(); addRow(clean); renderDictionary();
+            root.dispatchEvent(new Event('change', {bubbles:true}));
+        }, 'dropdown-item'));
         const optionActions = node('div'); actionMenu.append(optionActions);
         actionMenu.append(node('hr',null,'dropdown-divider'),node('div','Valor del producto','dropdown-header'));
         const modeActions = [];
@@ -277,14 +290,16 @@ document.addEventListener('DOMContentLoaded', () => {
             multiple = multipleValuePicker(attribute,input); controls.append(multiple.element);
         }
         controls.append(input,notice);
-        wrap.append(heading,controls,mode,hidden);
+        wrap.append(heading);
+        if (attribute.pending || attribute.pending_options) wrap.append(node('p', attribute.pending_options ? 'Opciones nuevas · se crean al guardar' : 'Nuevo · se crea al guardar', 'small text-muted mb-2'));
+        wrap.append(controls,mode,hidden);
         if (previous) previous.replaceWith(wrap); else rows.append(wrap);
         const renderOptions = () => {
             optionActions.replaceChildren();
-            if (attribute.pending || !['single','multiple'].includes(attribute.type)) return;
+            if (attribute.pending || attribute.pending_options || !['single','multiple'].includes(attribute.type)) return;
             Array.from(input.selectedOptions).filter(o=>o.value).forEach(o=>{
                 const option = attribute.options.find(item=>item.id===Number(o.value));
-                if (option) optionActions.append(button('Editar opción: '+option.name,()=>{ returnToManager = false; openDefinition(null,attribute,option); },'dropdown-item'));
+                if (option && option.id > 0) optionActions.append(button('Editar opción: '+option.name,()=>{ returnToManager = false; openDefinition(null,attribute,option); },'dropdown-item'));
             });
         };
         renderOptions(); input.addEventListener('change',renderOptions);
@@ -303,32 +318,66 @@ document.addEventListener('DOMContentLoaded', () => {
         else refreshSummary();
     }
     function showAttributeReview(result) {
-        const review = result.attribute_review;
-        const items = Array.isArray(review?.items) ? review.items : [];
-        let accepted = 0;
-        const rejected = [];
+        const items = Array.isArray(result.attribute_review?.items) ? result.attribute_review.items : [];
+        const panel = root.querySelector('[data-attribute-review]');
+        panel.replaceChildren(); panel.hidden = false;
+        panel.append(node('h3', 'Sugerencias para revisar', 'h6 mb-2'));
+        panel.append(node('p', 'Nada se asigna automáticamente. Compará el dato y su evidencia; usá solo lo que sirve para este producto.', 'small text-muted'));
+        if (!items.length) panel.append(node('p', 'No se encontraron datos nuevos con respaldo suficiente. Podés cargar atributos manualmente.', 'mb-0'));
+        const protectedIds = read('[data-attribute-protected]');
         items.forEach(item => {
-            if (item.status === 'accepted' && item.dictionary_item && !dictionary.some(a => a.id === item.dictionary_item.id)) dictionary.push(item.dictionary_item);
-            const attribute = dictionary.find(a => a.active && a.code === item.code);
-            let reason = item.status === 'accepted' ? null : (item.reason || 'La propuesta no superó la validación.');
-            if (!reason && (!attribute || !item.value?.ai_proposal)) reason = 'El atributo o su propuesta validada ya no están disponibles.';
-            if (!reason && (effective[attribute.id] || read('[data-attribute-protected]').includes(attribute.id))) reason = 'Existe un valor propio, heredado o una decisión protegida.';
-            if (!reason && chosen.get(attribute.id)?.dirty) reason = 'El atributo tiene cambios pendientes en el formulario.';
-            if (reason) { rejected.push((attribute?.name || item.code || 'Atributo') + ': ' + reason); return; }
-            chosen.delete(attribute.id);
-            addRow(attribute, {...item.value, dirty:true});
-            accepted++;
+            const proposed = item.dictionary_item || dictionary.find(a => a.code === item.code);
+            const current = proposed && dictionary.find(a => a.id === proposed.id);
+            const card = node('article', null, 'border rounded p-3 mb-2 bg-white');
+            card.dataset.attributeSuggestion = item.code;
+            card.append(node('strong', item.name || proposed?.name || item.code || 'Atributo'));
+            const value = item.value || {options:[], boolean:item.candidate?.boolean_value, number:item.candidate?.number_value};
+            let label = proposed ? valueLabel(proposed, value) : '';
+            if (!label && item.candidate?.option_codes?.length) label = item.candidate.option_codes.join(', ');
+            if (!label && typeof item.candidate?.boolean_value === 'boolean') label = item.candidate.boolean_value ? 'Sí' : 'No';
+            if (!label && item.candidate?.number_value != null) label = item.candidate.number_value;
+            card.append(node('p', 'Propuesto: ' + (label || 'Sin valor utilizable'), 'mb-1 mt-1'));
+            if (current && effective[current.id]) card.append(node('p', 'Actual: ' + (valueLabel(current, effective[current.id]) || 'Sin valor'), 'small text-muted mb-2'));
+            if (item.evidence?.text) card.append(node('blockquote', item.evidence.text, 'small mb-2 text-break'));
+            try {
+                const url = new URL(item.evidence?.url);
+                if (['http:', 'https:'].includes(url.protocol)) {
+                    const link = node('a', 'Ver fuente · ' + url.hostname, 'small d-inline-block mb-2 text-break');
+                    link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link);
+                }
+            } catch (_) { /* An invalid source is displayed only as a rejection reason. */ }
+            let reason = item.status === 'accepted' ? null : (item.reason || 'La propuesta necesita revisión manual.');
+            if (!reason && (!proposed || !item.value?.ai_proposal)) reason = 'Falta una propuesta validada. Podés ingresar el dato manualmente.';
+            if (!reason && protectedIds.includes(proposed.id)) reason = 'Este valor está revisado manualmente. Editalo en los atributos asignados.';
+            const status = node('p', reason || (item.replacement ? 'Reemplaza un valor de IA anterior solo si lo elegís.' : 'Lista para agregar.'), 'small mb-2');
+            card.append(status);
+            const actions = node('div', null, 'd-flex flex-wrap gap-2');
+            const dismiss = button('Descartar sugerencia', () => card.remove(), 'btn btn-sm btn-link text-secondary');
+            if (!reason) {
+                const accept = button(item.replacement ? 'Reemplazar valor IA' : 'Usar propuesta', () => {
+                    if (chosen.get(proposed.id)?.dirty) {
+                        status.textContent = 'Este atributo tiene cambios pendientes. Revisalo en los atributos asignados para conservar tu edición.';
+                        return;
+                    }
+                    if (item.dictionary_item) dictionary = dictionary.filter(a => a.id !== proposed.id).concat(proposed);
+                    chosen.delete(proposed.id);
+                    addRow(proposed, {...item.value, dirty:true});
+                    renderDictionary();
+                    status.textContent = 'Agregado al formulario · pendiente de guardar.';
+                    accept.disabled = true;
+                    dismiss.textContent = 'Cerrar sugerencia';
+                }, 'btn btn-sm btn-outline-primary');
+                actions.append(accept);
+            } else if (current?.active) {
+                actions.append(button('Revisar manualmente', () => {
+                    addRow(current);
+                    rows.querySelector(`[data-attribute-row="${current.id}"] input:not([type="hidden"]), [data-attribute-row="${current.id}"] select`)?.focus();
+                }, 'btn btn-sm btn-outline-secondary'));
+            }
+            actions.append(dismiss);
+            card.append(actions); panel.append(card);
         });
-        renderDictionary();
-        const suggested = items.length;
-        feedback(`Atributos: ${suggested} sugeridos, ${accepted} aceptados, ${rejected.length} rechazados. ` + (accepted ? 'Revisá los valores antes de guardar.' : 'No se agregaron valores.'));
-        const box = root.querySelector('[data-attribute-feedback]');
-        if (rejected.length) {
-            const list = node('ul', null, 'mb-0 mt-2');
-            rejected.forEach(reason => list.append(node('li', reason)));
-            box.append(list);
-        }
-        if (!suggested) box.append(node('p', result.message || 'No se encontraron nuevos valores respaldados para los atributos disponibles.', 'mb-0 mt-2'));
+        feedback(`${items.length} sugerencias para revisar. Los atributos asignados se guardan con el producto.`);
         root.open = true;
         root.dispatchEvent(new Event('sax:attribute-review', {bubbles:true}));
     }

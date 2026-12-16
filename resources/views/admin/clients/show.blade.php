@@ -17,7 +17,7 @@
         'Endereço' => $address,
         'Cidade' => $client->city,
         'Estado' => $client->state,
-        'País' => $client->country,
+        'País' => \App\Support\CountrySupport::name($client->country),
         'CEP / Código postal' => $client->cep,
         'Informações adicionais' => $client->additional_info,
     ];

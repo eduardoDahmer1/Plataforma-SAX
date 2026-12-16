@@ -31,11 +31,7 @@ class OrderPaidMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $subject = match ($this->emailLocale) {
-            'en' => 'Payment confirmed! Order #',
-            'es' => 'Pago confirmado! Pedido #',
-            default => 'Pagamento confirmado! Pedido #',
-        };
+        $subject = \App\Support\OrderPaymentPresentation::title($this->emailLocale).' #';
 
         return new Envelope(
             subject: $subject . ($this->order->order_number ?? $this->order->id) . ' - ' . config('app.name'),

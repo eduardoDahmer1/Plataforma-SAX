@@ -546,6 +546,35 @@ class Product extends Model
         return $this->hasMany(ProductTranslation::class, 'product_id', 'id');
     }
 
+    public function storefrontName(?string $locale = null): string
+    {
+        $locale = translation_locale($locale);
+        $commercialName = filled($this->name) ? $this->name : ($this->external_name ?? '');
+        if ($locale === 'pt-br') {
+            return (string) $commercialName;
+        }
+
+        $translation = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : null;
+        // Cached products can have translations loaded for a different locale.
+        $translation ??= $this->translations()->where('locale', $locale)->first();
+        $translatedName = trim((string) ($translation?->name ?? ''));
+        if ($translatedName === '') {
+            return (string) $commercialName;
+        }
+
+        // Spanish is authoritative even when it matches the supplier's name.
+        // Preserve the existing safeguard for legacy supplier copies in English.
+        $externalName = trim((string) ($this->external_name ?? ''));
+        $isLegacyExternalName = $locale !== 'es'
+            && $externalName !== ''
+            && mb_strtolower($translatedName) === mb_strtolower($externalName)
+            && mb_strtolower(trim((string) $commercialName)) !== mb_strtolower($externalName);
+
+        return $isLegacyExternalName ? (string) $commercialName : $translatedName;
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);

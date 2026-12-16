@@ -283,7 +283,7 @@
                 <td class="meta-cell">
                     <div class="receipt-number">{{ $receipt->receipt_number }}</div>
                     <div class="receipt-date">Emitido el {{ $receipt->issued_at->format('d/m/Y \a\l\a\s H:i') }}</div>
-                    <span class="badge-paid">Pago confirmado</span>
+                    <span class="badge-paid">{{ \App\Support\OrderPaymentPresentation::title() }}</span>
                 </td>
             </tr>
         </table>
@@ -326,7 +326,7 @@
                     </div>
                     <div class="info-row">
                         <span class="info-label">Ciudad</span>
-                        <span class="info-value">{{ $order->city }}{{ $order->country ? ', ' . $order->country : '' }}</span>
+                        <span class="info-value">{{ $order->city }}{{ $order->country ? ', ' . \App\Support\CountrySupport::name($order->country) : '' }}</span>
                     </div>
                     @endif
                 </td>

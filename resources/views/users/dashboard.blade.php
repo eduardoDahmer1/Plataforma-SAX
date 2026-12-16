@@ -60,7 +60,7 @@
                 ['label' => __('messages.label_endereco'), 'value' => $fullAddress, 'icon' => 'home'],
                 ['label' => __('messages.label_cidade_estado'), 'value' => ($u->city && $u->state) ? $u->city . ' - ' . $u->state : $u->city . $u->state, 'icon' => 'map-marker-alt'],
                 ['label' => __('messages.label_cep') ?? 'CEP', 'value' => $u->cep, 'icon' => 'mail-bulk'],
-                ['label' => __('messages.label_pais') ?? 'País', 'value' => ucfirst($u->country), 'icon' => 'globe'],
+                ['label' => __('messages.label_pais') ?? 'País', 'value' => \App\Support\CountrySupport::name($u->country), 'icon' => 'globe'],
             ];
         @endphp
 
@@ -109,16 +109,7 @@
                             @php($status = strtolower((string) $order->status))
                             <div class="status-indicator {{ $status }}">
                                 <span class="dot"></span> 
-                                @switch($status)
-                                    @case('pending') {{ __('messages.status_pending') }} @break
-                                    @case('processing') {{ __('messages.status_processing') }} @break
-                                    @case('completed') {{ __('messages.status_completed') }} @break
-                                    @case('paid') {{ __('messages.status_paid') }} @break
-                                    @case('failed') {{ __('messages.status_failed') }} @break
-                                    @case('canceled') 
-                                    @case('cancelled') {{ __('messages.status_canceled') }} @break
-                                    @default {{ __('messages.status_unknown') }}
-                                @endswitch
+                                {{ \App\Support\OrderPaymentPresentation::statusLabel($order) }}
                             </div>
                         </div>
                         <div class="order-action">

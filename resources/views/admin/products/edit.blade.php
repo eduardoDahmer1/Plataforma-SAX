@@ -370,6 +370,7 @@
                     </section>
 
                     <div class="col-12" data-sax-image-gallery data-gallery-input="galleryInput"
+                         data-gallery-modal="modalGerenciarGaleria"
                          data-gallery-preview="galleryPreview" data-gallery-count="gallerySelectionCount"
                          data-gallery-max="50" data-gallery-style="product" data-gallery-remove-name="gallery_remove[]"
                          data-editor-width="1080" data-editor-height="1080" data-editor-mode="contain"

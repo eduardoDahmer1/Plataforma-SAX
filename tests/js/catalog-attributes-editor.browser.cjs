@@ -183,6 +183,8 @@ const rowSelector = id => `[data-attribute-row="${id}"]`;
         assert.equal(await root.locator('[data-attribute-picker]').isHidden(),true);
         assert.equal(await row(907).locator('input[type=number]').evaluate(el=>el===document.activeElement),true);
         await page.evaluate(() => window.dispatchEvent(new CustomEvent('sax:catalog-attribute-proposal',{detail:{attribute_review:{items:[{code:'qa_909',status:'accepted',value:{attribute_id:909,mode:'value',boolean:true,options:[],ai_proposal:'signed-proof'}}]}}})));
+        assert.equal(await row(909).count(),0, 'Research alone must not assign a value');
+        await root.locator('[data-attribute-suggestion="qa_909"]').getByRole('button',{name:'Usar propuesta',exact:true}).click();
         assert.equal(await row(909).locator('.product-attributes__ai').isVisible(),true);
         assert.equal(await row(909).locator('input[name$="[ai_proposal]"]').inputValue(),'signed-proof');
         const before = await payload();

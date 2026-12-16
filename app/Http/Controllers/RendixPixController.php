@@ -42,7 +42,7 @@ class RendixPixController extends Controller
 
         if ($order->isPaid()) {
             return redirect()->route('user.orders.show', $order)
-                ->with('success', __('messages.pix_order_already_confirmed'));
+                ->with('success', __('messages.payment_registered_title'));
         }
 
         if (! $this->stockReservations->orderHasActiveReservation($order)) {
@@ -69,7 +69,7 @@ class RendixPixController extends Controller
 
         if ($order->isPaid()) {
             return redirect()->route('user.orders.show', $order)
-                ->with('success', __('messages.pix_payment_confirmed'));
+                ->with('success', __('messages.payment_registered_title'));
         }
 
         if (
@@ -113,7 +113,7 @@ class RendixPixController extends Controller
             'status' => $order->isPaid() ? 'paid' : $transaction->status,
             'provider_status' => $transaction->provider_status,
             'message' => $order->isPaid()
-                ? __('messages.payment_confirmed')
+                ? __('messages.payment_registered_title')
                 : ($transaction->failure_message ?: __('messages.pix_waiting_payment')),
             'expires_at' => $transaction->expires_at?->toIso8601String(),
             'redirect_url' => $order->isPaid() ? route('user.orders.show', $order) : null,
@@ -126,7 +126,7 @@ class RendixPixController extends Controller
 
         if ($order->isPaid()) {
             return redirect()->route('user.orders.show', $order)
-                ->with('success', __('messages.payment_already_confirmed'));
+                ->with('success', __('messages.payment_registered_title'));
         }
 
         if (! $this->stockReservations->orderHasActiveReservation($order)) {
@@ -148,7 +148,7 @@ class RendixPixController extends Controller
 
         if ($order->isPaid()) {
             return redirect()->route('user.orders.show', $order)
-                ->with('success', __('messages.pix_payment_confirmed'));
+                ->with('success', __('messages.payment_registered_title'));
         }
 
         if ($latest?->environment === $this->rendix->environment() && $latest->isPayable()) {

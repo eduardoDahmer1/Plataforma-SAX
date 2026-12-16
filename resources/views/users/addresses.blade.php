@@ -21,7 +21,7 @@
                 <div class="d-flex justify-content-between gap-3">
                     <div>
                         <h5 class="fw-bold mb-2">{{ $address->label }}</h5>
-                        <p class="text-muted mb-0">{{ $address->formatted() }}</p>
+                        <p class="text-muted mb-0">{{ $address->formatted() }} · {{ \App\Support\CountrySupport::name($address->country) }}</p>
                     </div>
                     @if ($address->is_default)
                         <span class="badge bg-dark align-self-start">Padrão</span>
@@ -31,10 +31,10 @@
                     <button type="button" class="btn btn-outline-dark btn-sm"
                             data-address-edit
                             data-action="{{ route('user.addresses.update', $address) }}"
-                            data-address="{{ json_encode($address->only([
+                            data-address="{{ json_encode(array_replace($address->only([
                                 'id', 'label', 'country', 'postal_code', 'state', 'city', 'street',
                                 'number', 'district', 'complement', 'is_default',
-                            ])) }}">
+                            ]), ['country' => \App\Support\CountrySupport::normalizeForStorage($address->country)])) }}">
                         <i class="fa-regular fa-pen-to-square me-1"></i> Editar
                     </button>
                     @unless ($address->is_default)

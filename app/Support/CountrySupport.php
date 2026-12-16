@@ -17,6 +17,10 @@ final class CountrySupport
         $value = trim((string) $country);
         $lower = mb_strtolower($value);
 
+        if ($value === '') {
+            return '';
+        }
+
         if (in_array($lower, ['br', 'bra', 'brasil', 'brazil'], true)) {
             return self::BRAZIL;
         }
@@ -27,15 +31,35 @@ final class CountrySupport
 
         $iso2 = strtoupper($value);
 
-        return self::isSupportedIso2($iso2) ? $iso2 : '';
+        if (! self::isSupportedIso2($iso2)) {
+            // Older profiles may contain a localized country name instead of ISO-2.
+            static $aliases;
+            if ($aliases === null) {
+                $aliases = [];
+                foreach (['pt', 'es', 'en'] as $locale) {
+                    foreach (self::localizedNames($locale) as $code => $name) {
+                        $aliases[mb_strtolower(trim($name))] = $code;
+                    }
+                }
+            }
+            $iso2 = $aliases[$lower] ?? '';
+        }
+
+        return match ($iso2) {
+            'BR' => self::BRAZIL,
+            'PY' => self::PARAGUAY,
+            default => $iso2,
+        };
     }
 
     public static function iso2(mixed $country): string
     {
-        return match (self::normalizeForStorage($country)) {
+        $normalized = self::normalizeForStorage($country);
+
+        return match ($normalized) {
             self::BRAZIL => 'BR',
             self::PARAGUAY => 'PY',
-            default => strtoupper(trim((string) $country)),
+            default => $normalized ?: strtoupper(trim((string) $country)),
         };
     }
 
@@ -130,6 +154,11 @@ final class CountrySupport
             default => 'pt_BR',
         };
 
+        static $cache = [];
+        if (isset($cache[$locale])) {
+            return $cache[$locale];
+        }
+
         $bundle = ResourceBundle::create($locale, 'ICUDATA-region');
         $regions = $bundle?->get('Countries');
         $names = [];
@@ -142,14 +171,7 @@ final class CountrySupport
             }
         }
 
-        if ($names === []) {
-            $names = [
-                'BR' => 'Brasil',
-                'PY' => 'Paraguai',
-            ];
-        }
-
-        return $names;
+        return $cache[$locale] = $names;
     }
 
     private static function iso2Codes(): array

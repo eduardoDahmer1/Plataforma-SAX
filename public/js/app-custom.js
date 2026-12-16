@@ -63,13 +63,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (siteHeader && !isAdminLayout) {
         const stickyThreshold = 80;
+        const mobileHome = siteHeader.hasAttribute('data-home-header')
+            ? window.matchMedia('(max-width: 991.98px)')
+            : null;
 
         const applyStickyState = () => {
+            if (mobileHome?.matches) return;
             const shouldStick = window.scrollY > stickyThreshold;
             siteHeader.classList.toggle('is-sticky', shouldStick);
             document.body.style.paddingTop = shouldStick ? `${siteHeader.offsetHeight}px` : '';
         };
 
+        mobileHome?.addEventListener('change', () => {
+            siteHeader.classList.remove('is-sticky');
+            document.body.style.removeProperty('padding-top');
+            applyStickyState();
+        });
         applyStickyState();
         window.addEventListener('scroll', applyStickyState, { passive: true });
         window.addEventListener('resize', () => {

@@ -69,14 +69,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const mainSwiperEl = document.querySelector('.mainSwiper');
-    if (mainSwiperEl) {
+    if (mainSwiperEl && mainSwiperEl.querySelectorAll('.swiper-slide').length > 1) {
         const updateMainCounter = function (swiper) {
             const counter = mainSwiperEl.querySelector('[data-slider-current]');
             if (counter) counter.textContent = String(swiper.realIndex + 1).padStart(2, '0');
         };
 
         new Swiper(mainSwiperEl, {
-            loop: mainSwiperEl.querySelectorAll('.swiper-slide').length > 1,
+            loop: true,
             speed: 1100,
             effect: 'fade',
             fadeEffect: { crossFade: true },

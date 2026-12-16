@@ -1,4 +1,4 @@
-<header class="sax-header">
+<header class="sax-header" @if(request()->routeIs('home')) data-home-header @endif>
     @php
         $menuSlugs = ['feminino', 'masculino', 'infantil', 'optico', 'casa'];
         $mainCategories = $mainCategories ?? collect();
@@ -180,17 +180,9 @@
             <i class="fa-solid fa-sliders" aria-hidden="true"></i>
         </button>
 
-        <nav class="sax-mobile-category-nav" aria-label="{{ __('messages.categorias') }}">
-            <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">
-                <i class="fa-solid fa-house" aria-hidden="true"></i>
-                <span>{{ __('messages.inicio') }}</span>
-            </a>
-            @foreach ($visibleMainCategories as $cat)
-                <a href="{{ route('categories.show', $cat->slug ?? $cat->id) }}">
-                    <span>{{ $labelMap[$cat->slug] ?? $cat->name }}</span>
-                </a>
-            @endforeach
-        </nav>
+        @unless(request()->routeIs('home'))
+            @include('components.mobile-category-nav')
+        @endunless
     </div>
 
     <nav class="sax-main-nav d-none d-lg-block">
@@ -291,6 +283,13 @@
 
     <x-search-mobile />
 </header>
+
+@if(request()->routeIs('home'))
+    {{-- A faixa rola com a página, sem alterar a altura do cabeçalho fixo. --}}
+    <div class="sax-home-categories d-lg-none">
+        @include('components.mobile-category-nav')
+    </div>
+@endif
 
 <nav class="sax-mobile-dock d-lg-none" aria-label="{{ __('messages.menu') }}">
         <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">

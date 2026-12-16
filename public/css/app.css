@@ -6875,6 +6875,18 @@ transform: scale(1.5);
         color: #fff;
     }
 
+    .sax-header[data-home-header] {
+        position: sticky;
+        top: 0;
+        z-index: 1030;
+        background: #fff;
+    }
+
+    .sax-home-categories .sax-mobile-category-nav {
+        margin: 0;
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+
     .sax-header.is-sticky .sax-mobile-category-nav {
         display: none;
     }

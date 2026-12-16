@@ -18,6 +18,46 @@
         return data;
     };
 
+    const saveLink = document.querySelector('[data-save-exclusive-link]');
+    if (saveLink) {
+        const form = saveLink.form;
+        const input = form.elements.banner9_link;
+        const status = form.querySelector('[data-exclusive-link-status]');
+        const activeLink = form.closest('.banner-admin-card').querySelector('.banner-active-link');
+        const submit = form.querySelector('[type="submit"]');
+
+        input.addEventListener('input', () => { status.textContent = ''; });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                saveLink.click();
+            }
+        });
+        saveLink.addEventListener('click', async () => {
+            saveLink.disabled = submit.disabled = input.readOnly = true;
+            status.classList.remove('text-danger');
+            status.textContent = 'Salvando...';
+            try {
+                const data = await responseJson(await fetch(form.action, {
+                    method: 'PUT',
+                    headers: jsonHeaders,
+                    body: JSON.stringify({ link_only: true, banner9_link: input.value })
+                }));
+                if (typeof data.link !== 'string') throw new Error('Não foi possível confirmar o link.');
+                input.value = data.link;
+                activeLink.href = data.link || '#';
+                activeLink.classList.toggle('d-none', !data.link);
+                activeLink.classList.toggle('d-inline-flex', !!data.link);
+                status.textContent = data.link ? 'Link salvo.' : 'Link removido.';
+            } catch (error) {
+                status.classList.add('text-danger');
+                status.textContent = error.message;
+            } finally {
+                saveLink.disabled = submit.disabled = input.readOnly = false;
+            }
+        });
+    }
+
     document.querySelectorAll('[data-home-banner-manager]').forEach(manager => {
         const input = manager.querySelector('[data-banner-input]');
         const dropzone = manager.querySelector('[data-banner-dropzone]');

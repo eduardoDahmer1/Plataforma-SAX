@@ -42,7 +42,11 @@
         @endforeach
     </div>
     <label for="exclusive-button-url" class="form-label small">URL do botão e da imagem</label>
-    <input class="form-control" type="text" id="exclusive-button-url" name="banner9_link" maxlength="2048" placeholder="https://... ou /categorias/..." value="{{ old('banner9_link', $img['link'] ?? (isset($exclusiveSection['content']['pt']['button_text']) ? '' : route('categories.index'))) }}">
+    <div class="input-group">
+        <input class="form-control" type="text" id="exclusive-button-url" name="banner9_link" maxlength="2048" placeholder="https://... ou /categorias/..." value="{{ old('banner9_link', $img['link'] ?? (isset($exclusiveSection['content']['pt']['button_text']) ? '' : route('categories.index'))) }}">
+        <button type="button" class="btn btn-outline-dark" data-save-exclusive-link>Salvar link</button>
+    </div>
+    <div class="small mt-1" role="status" data-exclusive-link-status></div>
     @error('banner9_link')<span class="text-danger small">{{ $message }}</span>@enderror
     <p class="small text-muted mt-2">Sem texto ou URL, o botão não será exibido. Deixe a etiqueta vazia para ocultá-la.</p>
     <button type="submit" class="btn btn-dark mt-2">{{ __('messages.guardar_configuracao_btn') }}</button>

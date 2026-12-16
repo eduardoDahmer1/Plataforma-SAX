@@ -94,6 +94,6 @@
         .sax-slider-copy { display:flex; max-width:min(680px,70vw); flex-direction:column; align-items:flex-start; gap:.35rem; }
         .sax-luxury-slide__caption .sax-slider-copy em { font-size:clamp(.7rem,1vw,.88rem); font-style:normal; font-weight:400; letter-spacing:.02em; line-height:1.45; text-transform:none; }
         .sax-luxury-slide__caption > strong:only-child { margin-left:auto; }
-        @media(max-width:767.98px){.sax-home-section-heading{text-align:center}.sax-slider-copy{max-width:88vw}.sax-luxury-slide__caption .sax-slider-copy em{display:none}}
+        @media(max-width:767.98px){.sax-home-section-heading{text-align:center}}
     </style>
 @endsection

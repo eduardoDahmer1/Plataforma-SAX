@@ -78,6 +78,26 @@ class ExclusiveCollectionManagementTest extends TestCase
         $this->assertNull(Cache::get('general_settings'));
     }
 
+    public function test_link_can_be_changed_and_removed_without_resubmitting_the_campaign(): void
+    {
+        $route = route('admin.banners.exclusive-collection.update');
+        $sections = Generalsetting::first()->home_sections;
+        Cache::put('global_attributes_db', 'old');
+
+        foreach (['/search?search=golden goose' => '/search?search=golden%20goose',
+            'https://example.org/new?x=1&y=2' => 'https://example.org/new?x=1&y=2', '' => ''] as $input => $expected) {
+            $this->putJson($route, ['link_only' => true, 'banner9_link' => $input])
+                ->assertOk()->assertJsonPath('link', $expected);
+            $this->assertDatabaseHas('attributes', ['id' => 1, 'banner9' => 'editorial.webp', 'banner9_link' => $expected]);
+        }
+
+        $this->assertNull(Cache::get('global_attributes_db'));
+        $this->assertSame($sections, Generalsetting::first()->home_sections);
+        $this->putJson($route, ['link_only' => true])->assertJsonValidationErrors('banner9_link');
+        $this->putJson($route, ['link_only' => true, 'banner9_link' => '//evil.example'])
+            ->assertJsonValidationErrors('banner9_link');
+    }
+
     public function test_invalid_or_incomplete_content_does_not_change_the_saved_configuration(): void
     {
         foreach (['javascript:alert(1)', '//external.example', '/\\external.example'] as $url) {

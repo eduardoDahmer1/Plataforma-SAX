@@ -61,15 +61,30 @@ class ImageUploadController extends Controller
 
     public function updateExclusiveCollection(Request $request)
     {
+        $linkOnly = $request->boolean('link_only');
+        if (is_string($request->input('banner9_link'))) {
+            $request->merge(['banner9_link' => str_replace(' ', '%20', trim($request->input('banner9_link')))]);
+        }
+
         $rules = [
-            'enabled' => ['required', 'boolean'],
-            'content' => ['required', 'array:pt,es,en'],
-            'banner9_link' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+            'banner9_link' => ['present', 'nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
                 if (filled($value) && ! preg_match('#^(https?://[^/\\s]+|/(?!/|\\\\))[^\\s\\\\]*$#i', $value)) {
                     $fail('Use uma URL completa (https://) ou um caminho interno iniciado por /.');
                 }
             }],
         ];
+        if ($linkOnly) {
+            $validated = $request->validate($rules);
+            // An explicit empty link must not restore the legacy categories URL.
+            $link = $validated['banner9_link'] ?? '';
+            Attribute::query()->updateOrCreate(['id' => 1], ['banner9_link' => $link]);
+            $this->clearExclusiveCollectionCache();
+
+            return response()->json(['link' => $link]);
+        }
+
+        $rules['enabled'] = ['required', 'boolean'];
+        $rules['content'] = ['required', 'array:pt,es,en'];
         foreach (['pt', 'es', 'en'] as $language) {
             $rules["content.{$language}"] = ['required', 'array:eyebrow,title,description,button_text'];
             foreach (['eyebrow' => 100, 'title' => 160, 'description' => 600, 'button_text' => 80] as $field => $limit) {
@@ -95,12 +110,17 @@ class ImageUploadController extends Controller
             ]);
         });
 
-        foreach (['general_settings', 'system_attributes', 'global_attributes_model', 'global_attributes_db', 'global_attributes'] as $key) {
-            Cache::forget($key);
-        }
+        $this->clearExclusiveCollectionCache();
 
         return redirect()->to(route('admin.banners.index').'#card-banner9')
             ->with('success', 'Coleção exclusiva atualizada com sucesso!');
+    }
+
+    private function clearExclusiveCollectionCache(): void
+    {
+        foreach (['general_settings', 'system_attributes', 'global_attributes_model', 'global_attributes_db', 'global_attributes'] as $key) {
+            Cache::forget($key);
+        }
     }
 
     private function processImageUpload($file, $filename)

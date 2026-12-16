@@ -3,7 +3,7 @@
     $buttonText = $sectionContent['button_text'] ?? __('messages.explorar_colecao');
     $buttonUrl = isset($sectionContent['button_text'])
         ? ($banner9_link ?? '')
-        : (($banner9_link ?? '') ?: route('categories.index'));
+        : ($banner9_link ?? route('categories.index'));
     $imagePath = !empty($banner9) ? public_path('storage/uploads/' . $banner9) : null;
     $imageVersion = $imagePath && is_file($imagePath) ? filemtime($imagePath) : null;
 @endphp

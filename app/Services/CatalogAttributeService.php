@@ -254,9 +254,10 @@ class CatalogAttributeService
         $effective = $available ? $this->effective($product) : [];
         $items = [];
         $seen = [];
+        $dictionary = $available ? $this->dictionary() : collect();
         foreach ($rows as $row) {
             $row = is_array($row) ? $row : [];
-            if ($available) $row = $this->normalizeProposal($row);
+            if ($available) $row = $this->normalizeProposal($row, $dictionary);
             $item = ['code' => (string) ($row['code'] ?? ''), 'status' => 'rejected',
                 'name' => data_get($row, 'new_definition.labels.es', $row['code'] ?? 'Atributo'),
                 'candidate' => collect($row)->only(['option_codes', 'boolean_value', 'number_value'])->all(),
@@ -306,8 +307,9 @@ class CatalogAttributeService
                 }
             }
             if ($item['status'] === 'accepted' && isset($item['dictionary_item'])) {
-                if (isset($seen['new:'.$item['code']])) { $item['status'] = 'rejected'; $reason = 'La propuesta repite el atributo.'; }
-                $seen['new:'.$item['code']] = true;
+                $concept = 'new:'.$this->conceptKey($item['code']);
+                if (isset($seen[$concept])) { $item['status'] = 'rejected'; $reason = 'La propuesta repite el atributo.'; }
+                $seen[$concept] = true;
             }
             if ($attribute) {
                 $item['name'] = $attribute->label();
@@ -329,8 +331,8 @@ class CatalogAttributeService
         $newCount = 0;
         foreach ($review['items'] as &$item) {
             if ($item['status'] !== 'accepted') continue;
-            if (isset($item['dictionary_item']) && ++$newCount > 8) {
-                $item['status'] = 'rejected'; $item['reason'] = 'Se permiten hasta ocho atributos nuevos por propuesta.';
+            if (! empty($item['dictionary_item']['pending']) && ++$newCount > 16) {
+                $item['status'] = 'rejected'; $item['reason'] = 'Se permiten hasta 16 atributos nuevos por propuesta.';
                 $review['accepted']--; $review['rejected']++; continue;
             }
             $item['value']['ai_proposal'] = Crypt::encryptString(json_encode([
@@ -363,14 +365,28 @@ class CatalogAttributeService
             .rtrim($parts['path'] ?? '', '/').($query ? '?'.http_build_query($query) : '');
     }
 
-    private function normalizeProposal(array $row): array
+    private function conceptKey(string $label): string
+    {
+        $key = Str::slug($label, '_');
+        return match ($key) {
+            'material_del_producto', 'material_principal', 'material_predominante' => 'material',
+            'tipo_de_cierre', 'sistema_de_cierre' => 'cierre',
+            'tipo_de_visera' => 'visera',
+            default => $key,
+        };
+    }
+
+    private function normalizeProposal(array $row, \Illuminate\Support\Collection $dictionary): array
     {
         $definition = $row['new_definition'] ?? null;
         if (! is_array($definition)) return $row;
         $label = data_get($definition, 'labels.es');
         if (! is_string($label) || trim($label) === '') return $row;
-        $attribute = $this->dictionary()->first(fn ($item) => $item['code'] === ($row['code'] ?? '')
-            || Str::slug($item['translations']['es'] ?? '') === Str::slug($label));
+        $attribute = $dictionary->firstWhere('code', $row['code'] ?? '');
+        $attribute ??= $dictionary->first(fn ($item) => Str::slug($item['translations']['es'] ?? '') === Str::slug($label));
+        $attribute ??= $dictionary->first(fn ($item) => $item['active']
+            && $item['type'] === ($definition['type'] ?? null) && $item['unit'] === ($definition['unit'] ?? null)
+            && $this->conceptKey($item['translations']['es'] ?? '') === $this->conceptKey($label));
         $row['code'] = $attribute['code'] ?? Str::slug($label, '_');
         $mapping = [];
         foreach (($definition['options'] ?? []) as $index => $option) {

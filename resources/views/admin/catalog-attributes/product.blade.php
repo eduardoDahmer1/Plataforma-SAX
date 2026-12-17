@@ -18,8 +18,10 @@
                 <p class="mb-0 mt-2">Los valores pendientes siguen abajo para que puedas corregirlos o quitarlos.</p>
             </div>
         @endif
-        <div class="alert d-none" data-attribute-feedback role="status"></div>
-        <div class="product-attributes__toolbar">
+        <div class="small d-none" data-attribute-feedback role="status"></div>
+        <details data-attribute-review hidden class="small text-muted mb-1"></details>
+        <div class="product-attributes__grid" data-product-attribute-rows></div>
+        <div class="product-attributes__toolbar mt-2">
             <div class="dropdown product-attributes__selector">
                 <button type="button" class="btn btn-outline-secondary dropdown-toggle" id="catalogAttributePicker" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Agregar atributo</button>
                 <div class="dropdown-menu product-attributes__picker" data-attribute-picker aria-labelledby="catalogAttributePicker">
@@ -31,16 +33,8 @@
                     </div>
                 </div>
             </div>
-            <button type="button" class="btn btn-sm btn-link" data-create-attribute>Crear atributo</button>
-            <button type="button" class="btn btn-sm btn-link" data-manage-attributes>Gestionar diccionario</button>
-        </div>
-        <p class="product-attributes__hint">Seleccioná un valor para editarlo. Las opciones del diccionario y la herencia están en el menú de cada atributo.</p>
-        <section class="border rounded p-3 mb-3 bg-light" data-attribute-review aria-label="Sugerencias de atributos" hidden></section>
-        <h3 class="h6">Atributos asignados al producto</h3>
-        <div class="product-attributes__grid" data-product-attribute-rows></div>
-        <div class="product-attributes__footer">
-            <span>Las asignaciones se guardan con el producto.</span>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-complete-attributes><i class="fas fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Investigar atributos con IA</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-complete-attributes>Completar con IA</button>
+            <button type="button" class="btn btn-sm btn-link ms-auto" data-manage-attributes>Diccionario</button>
         </div>
     </div>
     <script type="application/json" data-attribute-dictionary>@json($attributeDictionary)</script>

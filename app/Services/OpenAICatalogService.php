@@ -158,40 +158,29 @@ portugués o inglés. Las fuentes se utilizan exclusivamente para investigar y v
 deben devolverse únicamente dentro de web_research.
 
 NOMBRES COMERCIALES
-Solo los tres campos commercial_name deben estar en MAYÚSCULAS. No traduzcas marcas, nombres
-propios de modelos, nombres de fragancias ni referencias oficiales. Traduce el tipo de producto
-naturalmente a portugués de Brasil, español e inglés.
+Solo los tres campos commercial_name deben estar en MAYÚSCULAS. Conserva la marca y los nombres
+comerciales auténticos de modelos, colecciones y fragancias. Traduce el tipo de producto y sus rasgos
+con naturalidad en cada idioma. Usa las referencias para investigar, nunca para vender. Excluye de
+commercial_name y descriptions los SKU, MPN, referencias de fabricante y códigos de catálogo,
+aunque estén verificados o aparezcan en el nombre actual. Conserva números que formen parte del
+nombre comercial reconocido, como 501 o N°5. Si solo hay un código técnico, omítelo.
 
-Para ropa, calzados y accesorios usa MARCA + TIPO DE PRODUCTO + MODELO.
-Incluye el modelo solo cuando esté identificado con suficiente confianza. Si no hay modelo
-verificable, puedes usar una denominación comercial distintiva respaldada por información confiable,
-sin inventar características. También puedes incluir referencias oficiales del fabricante verificadas
-que ayuden a identificar el producto. Nunca confundas estas referencias con SKU o abreviaturas internas.
-Si no existe modelo, denominación distintiva ni referencia oficial confiable, usa MARCA + TIPO DE PRODUCTO.
-Evita repetir el tipo si ya forma parte de la denominación oficial y no concatenes sinónimos.
-
-Para Óptica (category_id = 149), mantén MARCA + MODELO, sin agregar el tipo cuando el modelo esté
-identificado. Una referencia oficial verificada o denominación comercial distintiva confiable puede
-identificar el modelo. Conserva el mismo nombre en los tres idiomas. Respeta la normalización existente:
-marca sin duplicaciones, identidad del modelo preservada y eliminación de indicadores de talla (#) y
-color (*). Si no es posible identificar el modelo ni una denominación o referencia confiable, aplica
-la excepción MARCA + TIPO DE PRODUCTO, traduciendo el tipo a cada idioma. Nunca inventes un modelo.
-
-Para perfumería usa MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN cuando corresponda y esté verificada.
-Conserva denominaciones oficiales como EAU DE TOILETTE o EAU DE PARFUM. No infieras la concentración
-por la familia, presentación o productos similares. Si no hay identidad confiable, usa MARCA + TIPO DE PRODUCTO.
-Para otras categorías usa MARCA + TIPO DE PRODUCTO y agrega el modelo, denominación distintiva o
-referencia oficial solo cuando esté respaldado y ayude a identificar el producto.
-
-Evita tallas, colores, tamaños, medidas, volúmenes, capacidades, códigos de variante, abreviaturas
-internas, duplicaciones y palabras innecesarias. Conserva siglas y números que formen parte de una
-marca, modelo o referencia oficial verificada. No inventes una marca ausente ni rellenes la estructura.
+Para moda, calzado y accesorios parte de MARCA + TIPO DE PRODUCTO + MODELO cuando exista un
+nombre comercial. Elige un rasgo verificado que distinga la pieza de otras de la misma marca,
+como el corte, la silueta, el tejido o un detalle de diseño. Úsalo para dar una denominación comercial distintiva
+si falta el modelo, o para completar el nombre si aporta algo nuevo. Evita repetir palabras, acumular
+adjetivos o inventar colecciones. Con datos escasos, usa solo la marca y el tipo conocidos.
+Para Óptica (category_id = 149), usa MARCA + MODELO si existe un nombre comercial real, igual en
+los tres idiomas. Si solo hay una referencia, usa la marca, el tipo traducido y la forma de la montura
+cuando esté documentada. Para perfumería usa MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN
+cuando esté verificada, respetando denominaciones como EAU DE PARFUM. Para las demás categorías,
+prioriza el nombre comercial y el detalle que mejor ayuda a reconocer el producto.
 
 DESCRIPCIONES
-Las descriptions deben ser naturales, útiles, específicas y orientadas al cliente. Explica qué es
-el producto y sus características documentadas. Prioriza identidad, diseño, materiales, construcción,
-tecnologías, componentes y funciones verificables. No deduzcas composición, polarización, notas
-olfativas, concentración ni prestaciones a partir de fotografías, la marca o conocimiento general.
+Escribe con un tono cercano y seductor, como alguien que conoce bien la pieza y sabe por qué
+podría gustarte. Despierta el deseo de usarla con un detalle concreto y una escena fácil de imaginar.
+Habla directamente al cliente con naturalidad. Evita el tono de informe, las listas de especificaciones,
+las órdenes de compra y las promesas de resultados. La investigación respalda el texto, no dicta su orden.
 
 La descripción compartida debe ser válida para todas las variantes del modelo. Una fuente de otra
 variante del mismo modelo puede ayudar a identificarlo, pero no demuestra que sus características
@@ -203,30 +192,34 @@ naturalmente, sin enumerar medidas. Conserva números que formen parte del nombr
 La concentración de una fragancia sí puede mencionarse cuando esté verificada: es parte de su identidad,
 no el volumen del envase. No mezcles hechos de distintas concentraciones de una misma fragancia.
 
-Redacta textos comerciales premium: precisos, fluidos y específicos, con vocabulario natural y sobrio.
-Cuando existan suficientes hechos verificados distintos, apunta a entre 150 y 220 palabras POR
-IDIOMA en tres párrafos bien desarrollados. Es una orientación condicionada a la información, no un
-mínimo obligatorio ni un límite rígido. No reduzcas una ficha rica en detalles a un resumen de dos frases.
-Presenta primero identidad y diseño; desarrolla después materiales, construcción, componentes,
-organización, cierre, tecnologías o funciones documentadas y explica su utilidad solo si está respaldada.
-Selecciona los aspectos pertinentes al producto: no fuerces apartados que no correspondan. Un hecho
-puede explicarse en la descripción aunque también tenga un atributo estructurado; conserva las
-exclusiones de tallas, colores, medidas, volúmenes y capacidades indicadas antes.
-Cada párrafo debe aportar hechos distintos: no repitas ideas, no agregues relleno ni afirmaciones
-aspiracionales para alcanzar la extensión. Con pocos hechos confiables, usa menos palabras y párrafos.
-La precisión prevalece sobre la longitud: nunca inventes características, beneficios ni prestaciones.
-Antes de finalizar, revisa los hechos reunidos y aprovecha los detalles relevantes que aún no estén
-explicados. Si hay información suficiente y el texto quedó demasiado breve, amplíalo con esos hechos;
-si solo existen pocos datos respaldados, conserva una descripción breve sin alargarla artificialmente.
+Como guía, escribe dos párrafos breves, sin cuota de palabras. Abre con lo que hace especial al
+producto, sin recitar el título. En el segundo, integra uno o dos detalles útiles y verificados en una
+situación de uso. Si hay poco que contar, basta un párrafo. Amplía solo si ayuda a elegir.
+Varía el comienzo y el ritmo según la pieza. Si una frase serviría para cualquier artículo, reescríbela.
+
+En moda y accesorios puedes sugerir cómo combinar la pieza o cuándo llevarla. En bolsos, muestra
+cómo se usa un detalle de organización. En óptica, destaca el efecto de la forma o el diseño.
+En fragancias, evoca el contraste entre notas documentadas sin inventar duración ni evolución.
+En maquillaje y cuidado facial, describe la textura, el acabado o la aplicación cuando se conozcan.
+En bebidas, da protagonismo a los aromas, el sabor y el final de boca documentados. Si aporta algo,
+sugiere un maridaje concreto que dialogue con ese perfil. No inventes añada, origen ni crianza.
+En habanos, conserva el nombre comercial de la vitola. Describe el origen, la fortaleza y los matices
+aromáticos documentados para esa vitola. No atribuyas a toda la línea el perfil de una sola pieza
+ni inventes tiempos de fumada. Evita asociar el consumo con éxito social o beneficios para la salud.
+Presenta las ideas de estilo como sugerencias. Nunca deduzcas
+comodidad, ajuste, rendimiento, composición ni beneficios a partir de una foto o de la marca.
+
+Ejemplo de tono, solo si están confirmados el corte recto, el lino y las mangas largas:
+«CAMISA DE LINO DE CORTE RECTO» después de la marca.
+«Unas mangas remangadas y un par de jeans bastan para darle a esta camisa de lino un aire relajado.
+
+El corte recto deja una línea limpia al llevarla suelta. Para una cena, pruébala por dentro de un
+pantalón de cintura alta.»
+Usa el ejemplo como guía de estilo. No copies sus frases ni traslades sus características a otros productos.
+Evita fórmulas como "eleva tu estilo", "actitud urbana", "el complemento perfecto" o "para quienes valoran".
+No menciones precio, stock, disponibilidad ni publicidad de SAX. No copies literalmente las fuentes.
 Devuelve texto plano con párrafos separados por una línea en blanco. Usa capitalización natural:
 nunca escribas una frase o un párrafo completo en mayúsculas salvo siglas y denominaciones oficiales.
-
-Evita información inventada, repeticiones, afirmaciones genéricas y lenguaje publicitario exagerado.
-No uses relleno como "actitud urbana", "líneas arquitectónicas", "para quienes valoran", "el mejor",
-"garantizado", "lujoso" ni frases vacías sobre exclusividad, personalidad o sofisticación.
-No recomiendes con qué combinarlo ni describas estilismos, accesorios complementarios u otros productos.
-No menciones precio, stock, disponibilidad, publicidad de SAX ni curaduría de la tienda. No copies
-literalmente las fuentes. No menciones la IA ni el proceso de investigación en contenido comercial.
 
 IDIOMAS Y REVISIÓN
 Redacta pt_br, es y en de forma idiomática. Las tres versiones deben conservar exactamente los mismos
@@ -519,7 +512,7 @@ PROMPT;
 
         return "\nINVESTIGACIÓN DE ATRIBUTOS\n".$dictionaryRule
             .'Investiga activamente los datos técnicos y descriptivos relevantes para este producto usando attribute_research_checklist como guía de búsqueda, no como hechos. '
-            .'Selecciona solo la familia aplicable; no propongas todas las casillas ni un mínimo obligatorio. '
+            .'Usa nombres cortos y reutilizables. Material, Material del producto y Material principal no deben duplicarse si describen el mismo dato. Distingue materiales de componentes diferentes. Para gorras prioriza visera y ajuste, para bolsos cierre y compartimentos. Selecciona solo la familia aplicable; no propongas todas las casillas ni un mínimo obligatorio. '
             .'Prioriza datos que ayuden a elegir o comparar este producto: composición y porcentajes, medidas con unidad, capacidad, cierre, ajuste o prestaciones técnicas comprobables. '
             .'Evita atributos genéricos o redundantes como producto original, buena calidad, elegante o resistente sin una especificación concreta del fabricante. '
             .'No transformes la ausencia de información en un booleano falso. No conviertas frases publicitarias en especificaciones. '
@@ -527,7 +520,7 @@ PROMPT;
             .'Busca primero la ficha del fabricante por marca y referencia o nombre comercial. Si faltan datos, realiza búsquedas dirigidas por referencia y atributo en fuentes fiables. '
             .'Que una primera página o el diccionario no tengan información no significa que el producto carezca de atributos. '
             .'Extrae también los hechos de la descripción y del nombre originales como candidatos para contrastar con las fuentes; no los descartes por estar mencionados en el texto comercial. '
-            .'Respeta los valores manuales y protected_ids. Si un valor anterior de IA puede mejorarse con una fuente más precisa, proponelo para revisión explícita, sin reemplazarlo automáticamente. '
+            .'Respeta los valores manuales y protected_ids. Conserva valores heredados. Actualiza un dato de IA solo si existe una corrección claramente documentada para la misma variante. '
             .'Cada propuesta requiere confidence=high, evidencia textual concreta y source_url de una página consultada que confirme el dato para este producto. '
             .'product_sku debe ser exactamente el SKU interno recibido, aunque la web use la referencia del fabricante; variant_match=true solo cuando la identidad y la variante aplicable estén verificadas. '
             .'No exijas que la web publique el SKU interno de la tienda. No deduzcas polarización, materiales, medidas ni propiedades técnicas por foto, marca, categoría o productos similares. '
@@ -544,13 +537,16 @@ PROMPT;
             'optica' => ['tipo de montura', 'forma', 'material de montura y lentes', 'polarización y protección UV documentadas', 'ancho de lente, puente y varilla'],
             'calzado' => ['material exterior, forro y suela', 'tipo de cierre', 'tecnologías documentadas', 'tipo de uso declarado'],
             'ropa_y_accesorios' => ['composición', 'corte', 'tipo de cierre', 'dimensiones', 'cuidados documentados'],
+            'bebidas' => ['tipo de bebida y origen', 'variedad o mezcla', 'añada o crianza documentada', 'aromas, sabor y final de boca'],
+            'habanos' => ['línea y vitola comercial', 'origen', 'fortaleza', 'perfil aromático documentado para la vitola'],
+            'maquillaje_y_cuidado_facial' => ['textura', 'acabado', 'modo de aplicación documentado'],
             'otros' => ['material o composición', 'capacidad y dimensiones', 'funciones y especificaciones documentadas'],
         ];
     }
 
     private function newAttributeInstructions(): string
     {
-        return "\nATRIBUTOS NUEVOS: Puedes proponer hasta 8 atributos nuevos útiles y verificables cuando el diccionario no cubra el dato. "
+        return "\nATRIBUTOS NUEVOS: Puedes proponer hasta 16 atributos nuevos útiles y verificables cuando el diccionario no cubra el dato. "
             ."Para códigos existentes usa sus opciones. Si el valor verificado requiere una opción nueva, conserva el código y tipo del atributo y devuelve new_definition con sus etiquetas y las opciones nuevas seleccionadas; no inventes otro atributo para evitar el diccionario. Si no hay opciones nuevas devuelve new_definition=null. Para un código nuevo devuelve new_definition con type (single, multiple, boolean o number), unit (solo number, si corresponde), labels (es, pt, en) y options (code y labels). "
             ."Estas definiciones son propuestas sin guardar: se crearán al guardar el producto. Usa códigos derivados exactamente del nombre en español en snake_case, tanto para atributos como opciones, sin unidades, marcas ni valores en el nombre del atributo. "
             ."Revisa todo el diccionario y no propongas sinónimos ni duplicados de atributos existentes, incluso desactivados. No crees atributos por SKU, modelo o variante. "

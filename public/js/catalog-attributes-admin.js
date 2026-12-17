@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function feedback(text, error = false) {
         const box = root.querySelector('[data-attribute-feedback]');
-        if (box) { box.textContent = text; box.className = 'alert ' + (error ? 'alert-danger' : 'alert-info'); }
+        if (box) { box.textContent = text; box.className = 'small mb-1 ' + (error ? 'text-danger' : 'text-muted'); }
     }
     function modalError(text) { const box = form.querySelector('[data-attribute-modal-error]'); box.textContent = text; box.classList.toggle('d-none', !text); }
     function fillTranslations(translations = {}) {
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderDictionaryCards(form.querySelector('[data-manager-list]'), managerQuery);
         bootstrap.Modal.getOrCreateInstance(modalElement).show();
     }
-    root.querySelector('[data-create-attribute]').addEventListener('click', () => { returnToManager = false; openDefinition(); });
+    root.querySelector('[data-create-attribute]')?.addEventListener('click', () => { returnToManager = false; openDefinition(); });
     root.querySelector('[data-manage-attributes]')?.addEventListener('click', () => { managerQuery = ''; openManager(); });
     form.querySelector('[data-attribute-manager-back]').addEventListener('click', openManager);
     form.querySelector('[data-manager-create]').addEventListener('click', () => openDefinition());
@@ -236,9 +236,6 @@ document.addEventListener('DOMContentLoaded', () => {
         name.htmlFor = `catalogAttributeValue${attribute.id}`;
         heading.append(name);
 
-        const provenance = node('span', 'IA', 'product-attributes__ai');
-        provenance.title = 'Origen: IA'; provenance.setAttribute('aria-label', 'Origen: IA');
-        provenance.hidden = !(state.ai_proposal || state.source === 'ai'); heading.append(provenance);
         const mode = node('select'); mode.hidden = true; mode.setAttribute('aria-label','Origen de '+attribute.name);
         [['value','Valor propio'],['inherit','Heredar del padre'],['block','Bloquear herencia / sin valor']].forEach(([v,t])=>mode.add(new Option(t,v)));
         mode.value=state.mode;
@@ -252,17 +249,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const editTitle = node('div','Diccionario','dropdown-header');
         const editAttribute = button('Editar atributo',()=>{ returnToManager = false; openDefinition(attribute); },'dropdown-item');
         if (!attribute.pending && !attribute.pending_options) actionMenu.append(editTitle, editAttribute);
-        if (!effective[attribute.id]) actionMenu.append(button('Quitar del producto', () => {
-            chosen.delete(attribute.id); wrap.remove();
-            if (attribute.pending) dictionary = dictionary.filter(a => a.id !== attribute.id);
-            renderDictionary(); root.dispatchEvent(new Event('change', {bubbles:true}));
-        }, 'dropdown-item'));
         if (!attribute.pending && !attribute.pending_options && ['single','multiple'].includes(attribute.type) && attribute.active) actionMenu.append(button('Crear opción',()=>{ returnToManager = false; openDefinition(null,attribute); },'dropdown-item'));
-        if (effective[attribute.id]) actionMenu.append(button('Restaurar valor guardado', () => {
-            const original = dictionary.find(a => a.id === attribute.id);
-            const clean = {...original, options:original.options.filter(o => o.id > 0)};
-            delete clean.pending_options;
-            dictionary = dictionary.filter(a => a.id !== clean.id).concat(clean);
+        if (effective[attribute.id] && effective[attribute.id].mode !== 'block') actionMenu.append(button('Restaurar valor guardado', () => {
+            const clean = restoreOptions(attribute);
             chosen.delete(clean.id); wrap.remove(); addRow(clean); renderDictionary();
             root.dispatchEvent(new Event('change', {bubbles:true}));
         }, 'dropdown-item'));
@@ -271,9 +260,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const modeActions = [];
         [['value','Usar valor propio'],['inherit','Heredar del padre'],['block','Bloquear herencia / sin valor']].forEach(([value,label])=>{
             const action = button(label,()=>{ mode.value=value; mode.dispatchEvent(new Event('change')); },'dropdown-item');
-            modeActions.push({value, action}); if (!attribute.pending) actionMenu.append(action);
+            modeActions.push({value, action}); if (!attribute.pending && !attribute.pending_options) actionMenu.append(action);
         });
-        actions.append(actionToggle,actionMenu); heading.append(actions);
+        actions.append(actionToggle,actionMenu);
         const controls=node('div',null,'product-attributes__fields');
         const input=node(attribute.type==='number'?'input':'select',null,(attribute.type==='number'?'form-control':'form-select')+' form-control-sm product-attributes__value-input');
         input.id = `catalogAttributeValue${attribute.id}`; input.setAttribute('aria-label',attribute.name);
@@ -290,9 +279,41 @@ document.addEventListener('DOMContentLoaded', () => {
             multiple = multipleValuePicker(attribute,input); controls.append(multiple.element);
         }
         controls.append(input,notice);
-        wrap.append(heading);
-        if (attribute.pending || attribute.pending_options) wrap.append(node('p', attribute.pending_options ? 'Opciones nuevas · se crean al guardar' : 'Nuevo · se crea al guardar', 'small text-muted mb-2'));
-        wrap.append(controls,mode,hidden);
+        const remove = button('×', () => {
+            excluded.add(attribute.code);
+            if (effective[attribute.id] && effective[attribute.id].mode !== 'block') {
+                // Block inheritance on this product only. Keep the existing dictionary intact.
+                chosen.set(attribute.id, {mode:'block', options:[], dirty:true});
+                renderRow(attribute, chosen.get(attribute.id));
+            } else {
+                chosen.delete(attribute.id);
+                wrap.remove();
+                if (attribute.pending) dictionary = dictionary.filter(a => a.id !== attribute.id);
+                else if (attribute.pending_options) restoreOptions(attribute);
+            }
+            renderDictionary();
+            root.dispatchEvent(new Event('change', {bubbles:true}));
+        }, 'btn product-attributes__remove');
+        remove.title = 'Eliminar del producto';
+        remove.setAttribute('aria-label', 'Eliminar ' + attribute.name);
+        if (attribute.pending) actions.hidden = true;
+        wrap.append(heading,controls,actions,remove,mode,hidden);
+        if (!attribute.pending && !attribute.pending_options && ['single','multiple'].includes(attribute.type)) {
+            const create = button('+', () => {
+                const field = node('input', null, 'form-control form-control-sm product-attributes__new-option');
+                field.placeholder = 'Nueva opción'; field.maxLength = 255;
+                field.setAttribute('aria-label', 'Nueva opción de ' + attribute.name);
+                const close = () => renderRow(attribute,state);
+                const save = button('Crear', () => quickCreate(field.value, attribute, save), 'btn btn-sm btn-outline-secondary');
+                field.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') { e.preventDefault(); save.click(); }
+                    if (e.key === 'Escape') close();
+                });
+                controls.replaceChildren(field,save,button('Cancelar',close,'btn btn-sm btn-link')); field.focus();
+            }, 'btn btn-sm btn-link px-1');
+            create.setAttribute('aria-label','Agregar opción de '+attribute.name);
+            create.title = 'Agregar opción'; controls.append(create);
+        }
         if (previous) previous.replaceWith(wrap); else rows.append(wrap);
         const renderOptions = () => {
             optionActions.replaceChildren();
@@ -305,6 +326,8 @@ document.addEventListener('DOMContentLoaded', () => {
         renderOptions(); input.addEventListener('change',renderOptions);
         const present = () => {
             input.disabled = state.mode !== 'value';
+            remove.hidden = state.mode === 'block';
+            controls.querySelector('.btn-link')?.toggleAttribute('hidden', state.mode !== 'value');
             input.hidden = state.mode === 'block' || (state.mode === 'inherit' && !inherited?.inherited);
             notice.hidden = state.mode === 'value';
             notice.textContent = state.mode === 'block' ? 'Herencia bloqueada · sin valor' : inherited?.inherited ? `Heredado del producto #${inherited.from_product_id}` : 'El valor del padre se resolverá al guardar.';
@@ -312,83 +335,114 @@ document.addEventListener('DOMContentLoaded', () => {
             modeActions.forEach(({value, action}) => { action.classList.toggle('active',state.mode===value); action.setAttribute('aria-current',state.mode===value?'true':'false'); });
             multiple?.refresh();
         };
-        const update=()=>{delete state.ai_proposal;state.source='manual';provenance.hidden=true;state.mode=mode.value;if(attribute.type==='number')state.number=input.value;else if(attribute.type==='boolean')state.boolean=input.value===''?null:input.value==='1';else state.options=Array.from(input.selectedOptions).map(o=>Number(o.value)).filter(Boolean);present();serialize(attribute,state,wrap);};
+        const update=()=>{delete state.ai_proposal;state.source='manual';state.mode=mode.value;if(attribute.type==='number')state.number=input.value;else if(attribute.type==='boolean')state.boolean=input.value===''?null:input.value==='1';else state.options=Array.from(input.selectedOptions).map(o=>Number(o.value)).filter(Boolean);present();serialize(attribute,state,wrap);};
         present(); input.addEventListener('change',update);mode.addEventListener('change',update);
+        if (state.mode === 'block' && state.dirty) {
+            notice.textContent = 'Se quitará al guardar';
+            notice.append(button('Deshacer', () => {
+                excluded.delete(attribute.code);
+                chosen.delete(attribute.id); wrap.remove(); addRow(restoreOptions(attribute)); renderDictionary();
+            }, 'btn btn-sm btn-link py-0'));
+        }
         if(state.dirty)serialize(attribute,state,wrap);
         else refreshSummary();
     }
+    const excluded = new Set();
+    function restoreOptions(attribute) {
+        const clean = {...attribute, options:attribute.options.filter(o => o.id > 0)};
+        delete clean.pending_options;
+        dictionary = dictionary.map(a => a.id === clean.id ? clean : a);
+        return clean;
+    }
     function showAttributeReview(result) {
-        const items = Array.isArray(result.attribute_review?.items) ? result.attribute_review.items : [];
-        const panel = root.querySelector('[data-attribute-review]');
-        panel.replaceChildren(); panel.hidden = false;
-        panel.append(node('h3', 'Sugerencias para revisar', 'h6 mb-2'));
-        panel.append(node('p', 'Nada se asigna automáticamente. Compará el dato y su evidencia; usá solo lo que sirve para este producto.', 'small text-muted'));
-        if (!items.length) panel.append(node('p', 'No se encontraron datos nuevos con respaldo suficiente. Podés cargar atributos manualmente.', 'mb-0'));
+        const items = result.attribute_review?.items || [];
         const protectedIds = read('[data-attribute-protected]');
-        items.forEach(item => {
-            const proposed = item.dictionary_item || dictionary.find(a => a.code === item.code);
-            const current = proposed && dictionary.find(a => a.id === proposed.id);
-            const card = node('article', null, 'border rounded p-3 mb-2 bg-white');
-            card.dataset.attributeSuggestion = item.code;
-            card.append(node('strong', item.name || proposed?.name || item.code || 'Atributo'));
-            const value = item.value || {options:[], boolean:item.candidate?.boolean_value, number:item.candidate?.number_value};
-            let label = proposed ? valueLabel(proposed, value) : '';
-            if (!label && item.candidate?.option_codes?.length) label = item.candidate.option_codes.join(', ');
-            if (!label && typeof item.candidate?.boolean_value === 'boolean') label = item.candidate.boolean_value ? 'Sí' : 'No';
-            if (!label && item.candidate?.number_value != null) label = item.candidate.number_value;
-            card.append(node('p', 'Propuesto: ' + (label || 'Sin valor utilizable'), 'mb-1 mt-1'));
-            if (current && effective[current.id]) card.append(node('p', 'Actual: ' + (valueLabel(current, effective[current.id]) || 'Sin valor'), 'small text-muted mb-2'));
-            if (item.evidence?.text) card.append(node('blockquote', item.evidence.text, 'small mb-2 text-break'));
-            try {
-                const url = new URL(item.evidence?.url);
-                if (['http:', 'https:'].includes(url.protocol)) {
-                    const link = node('a', 'Ver fuente · ' + url.hostname, 'small d-inline-block mb-2 text-break');
-                    link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link);
-                }
-            } catch (_) { /* An invalid source is displayed only as a rejection reason. */ }
-            let reason = item.status === 'accepted' ? null : (item.reason || 'La propuesta necesita revisión manual.');
-            if (!reason && (!proposed || !item.value?.ai_proposal)) reason = 'Falta una propuesta validada. Podés ingresar el dato manualmente.';
-            if (!reason && protectedIds.includes(proposed.id)) reason = 'Este valor está revisado manualmente. Editalo en los atributos asignados.';
-            const status = node('p', reason || (item.replacement ? 'Reemplaza un valor de IA anterior solo si lo elegís.' : 'Lista para agregar.'), 'small mb-2');
-            card.append(status);
-            const actions = node('div', null, 'd-flex flex-wrap gap-2');
-            const dismiss = button('Descartar sugerencia', () => card.remove(), 'btn btn-sm btn-link text-secondary');
-            if (!reason) {
-                const accept = button(item.replacement ? 'Reemplazar valor IA' : 'Usar propuesta', () => {
-                    if (chosen.get(proposed.id)?.dirty) {
-                        status.textContent = 'Este atributo tiene cambios pendientes. Revisalo en los atributos asignados para conservar tu edición.';
-                        return;
-                    }
-                    if (item.dictionary_item) dictionary = dictionary.filter(a => a.id !== proposed.id).concat(proposed);
-                    chosen.delete(proposed.id);
-                    addRow(proposed, {...item.value, dirty:true});
-                    renderDictionary();
-                    status.textContent = 'Agregado al formulario · pendiente de guardar.';
-                    accept.disabled = true;
-                    dismiss.textContent = 'Cerrar sugerencia';
-                }, 'btn btn-sm btn-outline-primary');
-                actions.append(accept);
-            } else if (current?.active) {
-                actions.append(button('Revisar manualmente', () => {
-                    addRow(current);
-                    rows.querySelector(`[data-attribute-row="${current.id}"] input:not([type="hidden"]), [data-attribute-row="${current.id}"] select`)?.focus();
-                }, 'btn btn-sm btn-outline-secondary'));
+        const panel = root.querySelector('[data-attribute-review]');
+        const skipped = [];
+        let count = 0;
+        for (const item of items) {
+            const attribute = item.dictionary_item || dictionary.find(a => a.code === item.code);
+            if (item.status !== 'accepted' || !attribute?.active || !item.value?.ai_proposal) {
+                skipped.push((item.name || item.code || 'Atributo') + ': ' + (item.reason || 'Sin validación suficiente.'));
+                continue;
             }
-            actions.append(dismiss);
-            card.append(actions); panel.append(card);
-        });
-        feedback(`${items.length} sugerencias para revisar. Los atributos asignados se guardan con el producto.`);
+            const id = attribute.id;
+            if (excluded.has(attribute.code) || protectedIds.includes(id) || chosen.get(id)?.dirty
+                || effective[id]?.inherited || effective[id]?.source === 'manual' || effective[id]?.mode === 'block') continue;
+            if (item.dictionary_item) dictionary = dictionary.filter(a => a.id !== id).concat(attribute);
+            chosen.delete(id);
+            addRow(attribute, {...item.value,dirty:true});
+            count++;
+        }
+        renderDictionary();
+        panel.replaceChildren(); panel.hidden = !skipped.length; panel.open = false;
+        if (skipped.length) {
+            const list = node('ul', null, 'mb-1');
+            skipped.forEach(message => list.append(node('li', message)));
+            panel.append(node('summary', 'Omitidos (' + skipped.length + ')'), list);
+        }
+        feedback(count ? 'Listos para guardar: ' + count : 'Sin atributos nuevos.');
         root.open = true;
-        root.dispatchEvent(new Event('sax:attribute-review', {bubbles:true}));
+    }
+
+    const keyOf = name => normalize(name).replace(/[^a-z0-9]+/g,' ').trim()
+        .replace(/^material (del producto|principal|predominante)$/, 'material')
+        .replace(/^(tipo|sistema) de cierre$/, 'cierre').replace(/^tipo de visera$/, 'visera');
+    const matchesLabel = (item, name) => [item.code, item.name, ...Object.values(item.translations || {})]
+        .some(label => keyOf(label) === keyOf(name));
+    async function quickCreate(raw, parent, trigger) {
+        const name = raw.trim();
+        if (!name || trigger.disabled) return;
+        trigger.disabled = true;
+        const existing = (parent?.options || dictionary).find(item => matchesLabel(item,name));
+        try {
+            if (existing && !existing.active) throw new Error('Ya existe una entrada desactivada en el diccionario.');
+            let item = parent || existing;
+            let optionId = existing?.id;
+            if (!existing) {
+                feedback('Preparando traducciones…');
+                const labels = await request(root.dataset.translateUrl,{name,context:parent?.name || 'Atributo de producto'});
+                const translate = {es:{name:labels.es},'pt-br':{name:labels.pt},en:{name:labels.en}};
+                const match = (parent?.options || dictionary).find(entry => Object.values(labels).some(label => matchesLabel(entry,label)));
+                if (match && !match.active) throw new Error('La entrada está desactivada en el diccionario.');
+                if (match) {
+                    item = parent || match; optionId = match.id;
+                } else {
+                    const url = root.dataset.baseUrl + (parent ? '/' + parent.id + '/options' : '');
+                    const response = await request(url,{translate,is_active:1,...(parent ? {} : {data_type:'single',inherit_from_parent:0})});
+                    item = response.item; optionId = response.option_id;
+                    dictionary = dictionary.filter(a => a.id !== item.id).concat(item);
+                }
+            }
+            if (parent) {
+                const state = chosen.get(parent.id);
+                if (!state || state.mode !== 'value') return;
+                state.options = parent.type === 'multiple' ? [...new Set([...state.options,optionId])] : [optionId];
+                delete state.ai_proposal; state.dirty = true; state.source = 'manual';
+                renderRow(item,state);
+            } else {
+                search.value = '';
+                bootstrap.Dropdown.getOrCreateInstance(root.querySelector('#catalogAttributePicker')).hide();
+                addRow(item);
+                if (item.type === 'single' && !item.options.length && !item.pending) {
+                    rows.querySelector('[data-attribute-row="'+item.id+'"] .btn-link')?.click();
+                    rows.querySelector('[data-attribute-row="'+item.id+'"] .product-attributes__new-option')?.focus();
+                } else rows.querySelector('[data-attribute-row="'+item.id+'"] .product-attributes__value-input')?.focus();
+            }
+            renderDictionary(); feedback('Guardá el producto para aplicar los valores.');
+        } catch (error) {
+            feedback(error.message,true);
+            if (!existing) { if (parent && chosen.has(parent.id)) renderRow(parent,chosen.get(parent.id)); openDefinition(null,parent); fillTranslations({es:name}); modalError(error.message); }
+        } finally { trigger.disabled = false; }
     }
 
     function matchingAttributes(query) {
-        return dictionary.filter(a => normalize([a.code,...Object.values(a.translations)].join(' ')).includes(normalize(query)))
+        return dictionary.filter(a => normalize([a.code,...Object.values(a.translations)].join(' ')).includes(normalize(query)) || matchesLabel(a,query))
             .sort((a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:'base'}));
     }
     function renderDictionaryCards(list, query) {
         list.replaceChildren();
-        const matches = matchingAttributes(query);
+        const matches = matchingAttributes(query).filter(a => !a.pending && !a.pending_options);
         if (!matches.length) list.append(node('p','No hay coincidencias.','small text-muted'));
         matches.forEach(a=>{const card=node('div',null,'border rounded p-3 mb-3');card.append(node('strong',a.name+(a.active?'':' · desactivado')),node('p',a.code+' · '+a.type+(a.unit?' · '+a.unit:''),'small text-muted'),button('Editar atributo',()=>openDefinition(a),'btn btn-sm btn-outline-secondary'));
             if(['single','multiple'].includes(a.type))card.append(button('Crear opción',()=>openDefinition(null,a),'btn btn-sm btn-outline-secondary ms-2'));
@@ -402,19 +456,31 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!items.length) return;
             target.append(node('div', title, 'dropdown-header'));
             items.forEach(attribute => target.append(button(attribute.name, () => {
-                addRow(attribute); renderDictionary();
+                addRow(attribute, effective[attribute.id]?.mode === 'block' ? {mode:'value',options:[]} : null); renderDictionary();
                 bootstrap.Dropdown.getOrCreateInstance(root.querySelector('#catalogAttributePicker')).hide();
                 rows.querySelector(`[data-attribute-row="${attribute.id}"] .product-attributes__value-input`)?.focus();
             }, 'dropdown-item')));
         };
         group('[data-attribute-picker-items]', 'Diccionario de atributos', matches);
-        root.querySelector('[data-attribute-picker-empty]').hidden = matches.length > 0;
+        const term = search.value.trim();
+        const create = term && !dictionary.some(a => matchesLabel(a,term));
+        if (create) {
+            const target = root.querySelector('[data-attribute-picker-items]');
+            target.hidden = false;
+            target.append(button('＋ Crear «' + term + '»', event => quickCreate(term,null,event.currentTarget), 'dropdown-item'));
+        }
+        root.querySelector('[data-attribute-picker-empty]').hidden = !!create || matches.length > 0;
         refreshSummary();
     }
     search.addEventListener('input',renderDictionary);
     if(product){
         root.querySelector('#catalogAttributePicker').addEventListener('shown.bs.dropdown', () => search.focus());
         root.querySelector('[data-attribute-picker]').addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target === search) {
+                event.preventDefault();
+                root.querySelector('[data-attribute-picker] .dropdown-item')?.click();
+                return;
+            }
             if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
             const choices = Array.from(root.querySelectorAll('[data-attribute-picker] .dropdown-item'));
             if (!choices.length) return;
@@ -423,7 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const next = current < 0 ? (event.key === 'ArrowDown' ? 0 : choices.length - 1) : (current + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
             choices[next].focus();
         });
-        Object.keys(effective).forEach(id=>{const a=dictionary.find(a=>a.id===Number(id));if(a)addRow(a);});
+        Object.keys(effective).forEach(id=>{const a=dictionary.find(a=>a.id===Number(id));if(a && effective[id].mode !== 'block')addRow(a);});
         Object.values(old).forEach(row=>{const a=dictionary.find(a=>a.id===Number(row.attribute_id));if(!a)return;chosen.delete(a.id);addRow(a,{...row,boolean:row.boolean==null?null:String(row.boolean)==='1',options:(row.options||[]).map(Number),dirty:true});const state=chosen.get(a.id);state.dirty=true;state.ai_proposal=row.ai_proposal;renderRow(a,state);});
         root.querySelector('[data-complete-attributes]').addEventListener('click',async event=>{
             const aiButton = event.currentTarget;

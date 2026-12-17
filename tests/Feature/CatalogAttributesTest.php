@@ -809,6 +809,26 @@ class CatalogAttributesTest extends TestCase
         $this->assertDatabaseCount('product_attribute_values', 0);
     }
 
+    public function test_ai_reuses_material_and_keeps_component_materials_distinct(): void
+    {
+        $product = $this->product('COMPACT');
+        $material = $this->definition('Material', 'single');
+        $proposal = $this->newAttributeProposal($product, 'single');
+        $row = &$proposal['proposal']['catalog_attributes'][0];
+        $row['code'] = 'material_principal';
+        $row['new_definition']['labels'] = ['es'=>'Material principal','pt'=>'Material principal','en'=>'Main material'];
+        $row['new_definition']['options'] = [['code'=>'lino','labels'=>['es'=>'Lino','pt'=>'Linho','en'=>'Linen']]];
+        $row['option_codes'] = ['lino'];
+        $item = $this->catalog->prepareForEditor($product, $proposal)['attribute_review']['items'][0];
+        $this->assertSame($material->id, $item['value']['attribute_id']);
+        $this->catalog->saveProduct($product, [$item['value']], null);
+        $this->assertDatabaseCount('catalog_attributes', 1);
+        $row['code'] = 'material_del_forro';
+        $row['new_definition']['labels'] = ['es'=>'Material del forro','pt'=>'Material do forro','en'=>'Lining material'];
+        $item = $this->catalog->prepareForEditor($product, $proposal)['attribute_review']['items'][0];
+        $this->assertLessThan(0, $item['value']['attribute_id']);
+    }
+
     public function test_review_section_renders_with_pending_errors_and_preserved_drafts(): void
     {
         $product = $this->product('RENDER');

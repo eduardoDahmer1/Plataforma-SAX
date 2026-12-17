@@ -122,7 +122,7 @@ class OpenAICatalogServiceTest extends TestCase
         $this->assertContains('taxonomy_assessment', $schema['required']);
         $this->assertArrayHasKey('new_definition', $schema['properties']['catalog_attributes']['items']['properties']);
         foreach (['MARCA + TIPO DE PRODUCTO + MODELO', 'category_id = 149',
-            'MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN', 'referencias oficiales del fabricante verificadas',
+            'MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN', 'los SKU, MPN, referencias de fabricante y códigos de catálogo',
             'denominación comercial distintiva', 'protected_ids', 'variant_match'] as $rule) {
             $this->assertStringContainsString($rule, $requestBody['instructions']);
         }
@@ -134,10 +134,10 @@ class OpenAICatalogServiceTest extends TestCase
 
         $knownData = json_decode(str($requestBody['input'])->after("\n")->toString(), true);
 
-        $this->assertStringContainsString('entre 150 y 220 palabras POR', $requestBody['instructions']);
-        $this->assertStringContainsString('tres párrafos bien desarrollados', $requestBody['instructions']);
-        $this->assertStringContainsString('Con pocos hechos confiables, usa menos palabras y párrafos', $requestBody['instructions']);
-        $this->assertStringContainsString('Cada párrafo debe aportar hechos distintos', $requestBody['instructions']);
+        $this->assertStringContainsString('dos párrafos breves, sin cuota de palabras', $requestBody['instructions']);
+        $this->assertStringContainsString('tono cercano y seductor', $requestBody['instructions']);
+        $this->assertStringContainsString('Si hay poco que contar, basta un párrafo', $requestBody['instructions']);
+        $this->assertStringContainsString('Conserva números que formen parte del', $requestBody['instructions']);
         $this->assertStringContainsString('otra variante del mismo modelo', $requestBody['instructions']);
         $this->assertStringContainsString('actitud urbana', $requestBody['instructions']);
         $this->assertStringContainsString('texto final que verá el cliente', $requestBody['instructions']);
@@ -146,11 +146,11 @@ class OpenAICatalogServiceTest extends TestCase
         $this->assertStringContainsString('deben devolverse únicamente dentro de web_research', $requestBody['instructions']);
         $this->assertStringContainsString('nunca escribas una frase', $requestBody['instructions']);
         $this->assertStringContainsString('Solo los tres campos commercial_name', $requestBody['instructions']);
-        $this->assertStringContainsString('mínimo obligatorio ni un límite rígido', $requestBody['instructions']);
+        $this->assertStringContainsString('Si solo hay un código técnico, omítelo', $requestBody['instructions']);
         $this->assertStringContainsString('No limites la investigación a tres páginas', $requestBody['instructions']);
         $this->assertStringContainsString('manufacturer_reference_candidates', $requestBody['instructions']);
         $this->assertStringNotContainsString('GTIN exacto', $requestBody['instructions']);
-        $this->assertStringContainsString('No recomiendes con', $requestBody['instructions']);
+        $this->assertStringContainsString('puedes sugerir cómo combinar la pieza', $requestBody['instructions']);
         $this->assertStringContainsString('allowed_categories', $requestBody['instructions']);
         $this->assertSame(['REF-123'], $knownData['manufacturer_reference_candidates']);
         $this->assertSame(10, $knownData['taxonomy']['allowed_categories'][0]['id']);

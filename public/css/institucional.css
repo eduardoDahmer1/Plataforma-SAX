@@ -188,10 +188,38 @@ body.experience-page--institutional .container { width: min(100% - 40px, 1320px)
 .inst-gallery__item:hover img { transform: scale(1.05); }
 .inst-gallery__item:hover > span { opacity: 1; }
 .inst-brands { margin-top: 100px; padding-top: 44px; border-top: 1px solid var(--inst-line); }
-.inst-brands__label { display: block; margin-bottom: 35px; color: var(--inst-muted); font-size: .58rem; font-weight: 700; letter-spacing: .18em; text-align: center; text-transform: uppercase; }
-.inst-brands .swiper-slide { display: flex; height: 72px; align-items: center; justify-content: center; }
-.inst-brands img { max-width: 125px; max-height: 44px; filter: grayscale(1); opacity: .5; transition: .3s; }
-.inst-brands img:hover { filter: grayscale(0); opacity: 1; }
+.inst-brands__label { display: block; margin-bottom: 16px; color: var(--inst-muted); font-size: .58rem; font-weight: 700; letter-spacing: .18em; text-align: center; text-transform: uppercase; }
+.inst-brands .brandsSwiper { mix-blend-mode: multiply; }
+.inst-brands .swiper-slide {
+    display: flex;
+    height: 128px;
+    align-items: center;
+    justify-content: center;
+    color: var(--inst-ink);
+    font-size: .85rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-align: center;
+    text-transform: uppercase;
+}
+.inst-brands .swiper-slide img {
+    width: min(100%, 128px);
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 0;
+    filter: grayscale(1) contrast(1.15);
+    opacity: .84;
+    transition: opacity .3s;
+}
+/* Compensate for the taller artwork and pale lettering in these source files. */
+.inst-brands img:is([alt="D.v Collection" i], [alt="Lalique" i]) { max-width: 88px; }
+.inst-brands img:is([alt="D.v Collection" i], [alt="Gianvito Rossi" i]) {
+    filter: grayscale(1) brightness(.6) contrast(1.35);
+    opacity: 1;
+}
+.inst-brands img[alt="Paul & Shark" i] { filter: grayscale(1) brightness(.69) contrast(3); }
+.inst-brands .swiper-slide img:hover { opacity: 1; }
 
 /* History */
 .inst-history { padding: 135px 0; background: var(--inst-paper); }

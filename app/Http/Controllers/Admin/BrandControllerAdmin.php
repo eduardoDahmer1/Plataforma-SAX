@@ -188,6 +188,6 @@ class BrandControllerAdmin extends Controller
 
     private function clearHomeBrandsCache(): void
     {
-        Cache::forget('home_brands_visible_catalog_v5_carousel_15min');
+        Cache::forget('home_brands_visible_catalog_v6_carousel_15min');
     }
 }

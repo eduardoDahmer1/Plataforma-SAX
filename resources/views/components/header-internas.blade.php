@@ -14,12 +14,12 @@
 
     // 2. Lógica simplificada do WhatsApp (usando o que vem do Controller)
     $whatsapp = match(true) {
-        $isBridal => collect($bridalData->locations ?? [])->first()['whatsapp_url'] ?? 'https://wa.me/595983123456',
+        $isBridal => collect($bridalData->locations ?? [])->first()['whatsapp_url'] ?? 'https://wa.me/'.config('services.support_whatsapp'),
         $isPalace => $palaceWhatsapp
             ? 'https://wa.me/' . preg_replace('/\D/', '', $palaceWhatsapp) . '?text=' . urlencode(__('messages.msg_consultoria_para_grandes_eventos'))
             : '#',
         $isBistro => ($cafeBistro ?? null)?->whatsapp_link ?? 'https://wa.me/595983000000',
-        $isInst   => 'https://wa.me/595983123456',
+        $isInst   => 'https://wa.me/'.config('services.support_whatsapp'),
         default   => '#'
     };
 

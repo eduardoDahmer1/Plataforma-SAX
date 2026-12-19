@@ -1,7 +1,7 @@
 @php
     // Obtém a descrição traduzida se a variável $translation existir; caso contrário, aplica fallback seguro
-    $footerDescSource = isset($translation) && !empty($translation->section_one_content)
-        ? $translation->section_one_content
+    $footerDescSource = isset($translation) && !empty($translation->inst_section_one_content)
+        ? $translation->inst_section_one_content
         : ($institucional->section_one_content ?? null);
 
     // Sanitiza e limita o texto para evitar quebra de layout por tags HTML do editor de texto
@@ -31,7 +31,7 @@
                     <a href="https://www.facebook.com/saxdepartment" target="_blank" class="footer-social-link" title="Facebook">
                         <i class="fab fa-facebook-f"></i>
                     </a>
-                    <a href="https://wa.me/595983123456" target="_blank" class="footer-social-link" title="WhatsApp">
+                    <a href="https://wa.me/{{ config('services.support_whatsapp') }}" target="_blank" class="footer-social-link" title="WhatsApp">
                         <i class="fab fa-whatsapp"></i>
                     </a>
                 </div>

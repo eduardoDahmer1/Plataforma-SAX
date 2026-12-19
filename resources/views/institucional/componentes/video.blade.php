@@ -6,13 +6,13 @@
         </header>
         <div class="inst-videos__grid">
             @if(!empty($institucional->iframe_ponte_amizade))
-                <article class="inst-video-card" data-aos="fade-up"><div class="inst-video-card__head"><span><i class="fa-solid fa-video"></i> Ao vivo</span><h3>Ponte da Amizade</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_ponte_amizade !!}</div></article>
+                <article class="inst-video-card" data-aos="fade-up"><div class="inst-video-card__head"><span><i class="fa-solid fa-video"></i> {{ $copy('inst_live', 'Ao vivo') }}</span><h3>{{ $copy('inst_bridge', 'Ponte da Amizade') }}</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_ponte_amizade !!}</div></article>
             @endif
             @if(!empty($institucional->iframe_centro_cde))
-                <article class="inst-video-card" data-aos="fade-up" data-aos-delay="100"><div class="inst-video-card__head"><span><i class="fa-solid fa-video"></i> Ao vivo</span><h3>Centro de Ciudad del Este</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_centro_cde !!}</div></article>
+                <article class="inst-video-card" data-aos="fade-up" data-aos-delay="100"><div class="inst-video-card__head"><span><i class="fa-solid fa-video"></i> {{ $copy('inst_live', 'Ao vivo') }}</span><h3>{{ $copy('inst_center', 'Centro de Ciudad del Este') }}</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_centro_cde !!}</div></article>
             @endif
             @if(!empty($institucional->iframe_tour_360))
-                <article class="inst-video-card inst-video-card--wide" data-aos="fade-up"><div class="inst-video-card__head"><span><i class="fa-solid fa-street-view"></i> Experiência imersiva</span><h3>Tour virtual SAX</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_tour_360 !!}</div></article>
+                <article class="inst-video-card inst-video-card--wide" data-aos="fade-up"><div class="inst-video-card__head"><span><i class="fa-solid fa-street-view"></i> {{ $copy('inst_immersive', 'Experiência imersiva') }}</span><h3>{{ $copy('inst_tour', 'Tour virtual SAX') }}</h3></div><div class="inst-video-card__frame">{!! $institucional->iframe_tour_360 !!}</div></article>
             @endif
         </div>
     </div>

@@ -8,8 +8,8 @@
         [
             'key' => 'department_store',
             'title' => 'SAX Department Store',
-            'tag' => 'Moda & lifestyle',
-            'text' => 'Marcas internacionais, beleza, casa e presentes em uma curadoria completa.',
+            'tag' => $copy('inst_shop_tag', 'Moda & lifestyle'),
+            'text' => $copy('inst_shop_text', 'Marcas internacionais, beleza, casa e presentes em uma curadoria completa.'),
             'route' => route('home'),
             'icon' => 'fa-bag-shopping',
             'class' => 'inst-experience-card--wide',
@@ -17,8 +17,8 @@
         [
             'key' => 'palace',
             'title' => 'SAX Palace',
-            'tag' => 'Gastronomia & eventos',
-            'text' => 'Alta gastronomia, adega, celebrações e uma atmosfera inesquecível.',
+            'tag' => $copy('inst_palace_tag', 'Gastronomia & eventos'),
+            'text' => $copy('inst_palace_text', 'Alta gastronomia, adega, celebrações e uma atmosfera inesquecível.'),
             'route' => route('palace.index'),
             'icon' => 'fa-crown',
             'class' => '',
@@ -26,35 +26,35 @@
         [
             'key' => 'bridal',
             'title' => 'SAX Bridal',
-            'tag' => 'Noivas & celebrações',
-            'text' => 'Consultoria especializada para transformar o grande dia em algo único.',
+            'tag' => $copy('inst_bridal_tag', 'Noivas & celebrações'),
+            'text' => $copy('inst_bridal_text', 'Consultoria especializada para transformar o grande dia em algo único.'),
             'route' => route('bridal.index'),
             'icon' => 'fa-ring',
             'class' => '',
         ],
         [
             'key' => 'cafe_pjc',
-            'title' => 'Café & Bistrô PJC',
+            'title' => __('messages.cafe_bistro_pjc'),
             'tag' => 'Pedro Juan Caballero',
-            'text' => 'Cafés de origem, receitas autorais e encontros em uma atmosfera singular.',
+            'text' => $copy('inst_pjc', 'Cafés de origem, receitas autorais e encontros em uma atmosfera singular.'),
             'route' => route('cafe_bistro.index'),
             'icon' => 'fa-mug-hot',
             'class' => '',
         ],
         [
             'key' => 'cafe_asuncion',
-            'title' => 'Café & Bistrô Asunción',
+            'title' => __('messages.cafe_bistro_asuncion'),
             'tag' => 'Shopping Dubai',
-            'text' => 'Uma experiência gastronômica acolhedora no coração de Assunção.',
+            'text' => $copy('inst_asuncion', 'Uma experiência gastronômica acolhedora no coração de Assunção.'),
             'route' => route('cafe_bistro.show', 'asuncion'),
             'icon' => 'fa-mug-hot',
             'class' => '',
         ],
         [
             'key' => 'guide',
-            'title' => 'Guia de setores',
-            'tag' => 'Planeje sua visita',
-            'text' => 'Descubra departamentos, serviços e encontre tudo o que procura na SAX.',
+            'title' => $copy('inst_guide', 'Guia de setores'),
+            'tag' => $copy('inst_guide_tag', 'Planeje sua visita'),
+            'text' => $copy('inst_guide_text', 'Descubra departamentos, serviços e encontre tudo o que procura na SAX.'),
             'route' => route('contact.guide'),
             'icon' => 'fa-map-location-dot',
             'class' => 'inst-experience-card--guide',
@@ -83,7 +83,7 @@
                         <small>{{ $card['tag'] }}</small>
                         <strong>{{ $card['title'] }}</strong>
                         <em>{{ $card['text'] }}</em>
-                        <span>Explorar <i class="fa-solid fa-arrow-right"></i></span>
+                        <span>{{ $copy('inst_explore', 'Explorar') }} <i class="fa-solid fa-arrow-right"></i></span>
                     </span>
                 </a>
             @endforeach

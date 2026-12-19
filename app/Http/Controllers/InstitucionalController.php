@@ -9,6 +9,7 @@ use App\Models\CafeBistro;
 use App\Models\HomeBanner;
 use App\Models\Institucional;
 use App\Models\Palace;
+use App\Services\BrandCarousel;
 use Illuminate\Support\Facades\Cache;
 
 class InstitucionalController extends Controller
@@ -16,16 +17,11 @@ class InstitucionalController extends Controller
     public function index()
     {
         // Cache por 1440 minutos (24 horas)
-        $data = Cache::remember('institucional_page_data', 1440, function () {
-            return [
-                'institucional' => Institucional::with('translations')->first() ?: new Institucional(),
-                'brands' => Brand::whereNotNull('image')
-                    ->where('status', 1)
-                    ->get()
-            ];
-        });
+        $institucional = Cache::remember('institucional_page_data', 1440, fn () => [
+            'institucional' => Institucional::with('translations')->first() ?: new Institucional(),
+        ])['institucional'];
 
-        $institucional = $data['institucional'];
+        $brands = BrandCarousel::select(Brand::where('status', 1)->get(['name', 'image']));
 
         // Pool com todas as imagens de "cenário" disponíveis (banners + galeria + capa), sem repetição,
         // usado para distribuir fotos diferentes entre os fundos (parallax, stats, cta) em vez de repetir sempre a mesma.
@@ -72,7 +68,7 @@ class InstitucionalController extends Controller
 
         return view('institucional.index', [
             'institucional' => $institucional,
-            'brands' => $data['brands'],
+            'brands' => $brands,
             'sceneryPool' => $sceneryPool,
             'experienceBanners' => $experienceBanners,
         ]);

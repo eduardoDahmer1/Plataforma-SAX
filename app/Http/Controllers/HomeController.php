@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Contact;
 use App\Models\Generalsetting;
 use App\Models\HomeBanner;
+use App\Services\BrandCarousel;
 use App\Rules\DeliverableContactEmail;
 use App\Services\ContactFormProtectionService;
 use App\Services\DailyMostViewedProducts;
@@ -110,7 +111,7 @@ class HomeController extends Controller
                 ->get()
         );
 
-        $brandsSlider = Cache::remember('home_brands_visible_catalog_v5_carousel_15min', 900,
+        $brandsSlider = Cache::remember('home_brands_visible_catalog_v6_carousel_15min', 900,
             fn () => Brand::select('id', 'name', 'slug', 'image', 'home_carousel_image')
                 ->where('status', 1)
                 ->whereIn('id', VisibleCatalogProductsService::builder()->select('products.brand_id'))
@@ -121,9 +122,9 @@ class HomeController extends Controller
                         });
                 })
                 ->inRandomOrder()
-                ->take(10)
                 ->get()
         );
+        $brandsSlider = BrandCarousel::select($brandsSlider, true)->take(10);
 
         $allCategories = Cache::remember('categories_all', 600,
             fn () => Category::selectRaw("id, COALESCE(NULLIF(name,''),slug) as name, slug")

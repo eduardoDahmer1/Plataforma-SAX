@@ -8,7 +8,7 @@
         <div class="swiper-wrapper">
             @forelse($sliders as $slide)
                 <article class="swiper-slide inst-hero__slide">
-                    <img src="{{ asset('storage/' . $slide) }}" alt="Experiência SAX Department Store" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}">
+                    <img src="{{ asset('storage/' . $slide) }}" alt="{{ __('messages.institutional_hero_image_alt') }}" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}">
                     <div class="inst-hero__veil"></div>
                     <div class="container inst-hero__content">
                         <p class="inst-kicker" data-aos="fade-up">{{ $copy('inst_hero_eyebrow', 'Experiência exclusiva') }}</p>
@@ -25,16 +25,16 @@
                     <div class="container inst-hero__content">
                         <p class="inst-kicker">{{ $copy('inst_hero_eyebrow', 'Experiência exclusiva') }}</p>
                         <h1>{{ $heroTitle }}</h1>
-                        <p class="inst-hero__lead">{{ $copy('inst_hero_description', 'O destino onde a curadoria encontra a experiência.') }}</p>
+                        <p class="inst-hero__lead">{{ $copy('inst_hero_description', 'Moda, gastronomia, celebrações e hospitalidade reunidas em um destino singular no Paraguai.') }}</p>
                     </div>
                 </article>
             @endforelse
         </div>
         <div class="inst-hero__nav">
-            <button class="inst-hero__arrow swiper-button-prev" type="button" aria-label="Slide anterior"></button>
+            <button class="inst-hero__arrow swiper-button-prev" type="button" aria-label="{{ $copy('inst_previous', 'Slide anterior') }}"></button>
             <div class="swiper-pagination"></div>
-            <button class="inst-hero__arrow swiper-button-next" type="button" aria-label="Próximo slide"></button>
+            <button class="inst-hero__arrow swiper-button-next" type="button" aria-label="{{ $copy('inst_next', 'Próximo slide') }}"></button>
         </div>
     </div>
-    <a class="inst-hero__scroll" href="#sobre"><span>Explore</span><i class="fa-solid fa-arrow-down"></i></a>
+    <a class="inst-hero__scroll" href="#sobre"><span>{{ $copy('inst_explore', 'Explorar') }}</span><i class="fa-solid fa-arrow-down"></i></a>
 </section>

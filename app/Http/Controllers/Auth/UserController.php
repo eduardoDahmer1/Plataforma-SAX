@@ -300,7 +300,7 @@ class UserController extends Controller
     {
         session()->forget('cart');
 
-        $whatsappNumber = '595984167575';
+        $whatsappNumber = config('services.support_whatsapp');
         return redirect()->away("https://wa.me/{$whatsappNumber}?text=Pedido finalizado");
     }
 

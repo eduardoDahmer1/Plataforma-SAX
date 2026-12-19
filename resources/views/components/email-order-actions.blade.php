@@ -34,7 +34,7 @@
         $primaryLabel = $copy['view_receipt'];
     }
 
-    $whatsappNumber = '595984167575';
+    $whatsappNumber = config('services.support_whatsapp');
     $whatsappMessage = str_replace(':order', $orderReference, $copy['whatsapp_message']);
     $whatsappUrl = 'https://wa.me/' . $whatsappNumber . '?text=' . urlencode($whatsappMessage);
 @endphp

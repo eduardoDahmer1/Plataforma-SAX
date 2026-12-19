@@ -5,7 +5,7 @@
         ['icon' => 'fa-compass', 'title' => $translation->inst_text_section_three_title ?? $institucional->text_section_three_title ?? 'Descoberta', 'body' => $translation->inst_text_section_three_body ?? $institucional->text_section_three_body ?? 'Novas formas de viver moda, sabor, celebração e cultura.'],
     ];
 @endphp
-<section class="inst-pillars" aria-label="Pilares SAX">
+<section class="inst-pillars" aria-label="{{ $copy('inst_pillars', 'Pilares SAX') }}">
     <div class="container">
         <div class="inst-pillars__grid">
             @foreach($pillars as $pillar)

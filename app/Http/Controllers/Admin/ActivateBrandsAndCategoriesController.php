@@ -58,7 +58,7 @@ class ActivateBrandsAndCategoriesController extends Controller
             'home_brands_visible_catalog_v2_3d_random_15min',
             'home_brands_visible_catalog_v3_banner_priority_15min',
             'home_brands_visible_catalog_v4_image_15min',
-            'home_brands_visible_catalog_v5_carousel_15min',
+            'home_brands_visible_catalog_v6_carousel_15min',
             'categories_all',
             'admin.dashboard.metrics',
             'bridal_active_brands',

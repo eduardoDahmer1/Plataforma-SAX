@@ -8,7 +8,7 @@
         <p>{{ $copy('inst_cta_description', 'Planeje sua visita e descubra pessoalmente tudo o que faz da SAX um destino singular no Paraguai.') }}</p>
         <div class="inst-cta__actions">
             <a href="{{ route('contact.form') }}" class="inst-button inst-button--gold">{{ $copy('inst_cta_button', 'Planejar minha visita') }} <i class="fa-solid fa-arrow-right"></i></a>
-            <a href="{{ route('contact.guide') }}" class="inst-button inst-button--outline">Ver guia de setores <i class="fa-solid fa-map"></i></a>
+            <a href="{{ route('contact.guide') }}" class="inst-button inst-button--outline">{{ $copy('inst_view_guide', 'Ver guia de setores') }} <i class="fa-solid fa-map"></i></a>
         </div>
     </div>
 </section>

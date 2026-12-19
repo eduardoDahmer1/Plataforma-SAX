@@ -2,6 +2,8 @@
 
 return [
 
+    'support_whatsapp' => '595984167575',
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),

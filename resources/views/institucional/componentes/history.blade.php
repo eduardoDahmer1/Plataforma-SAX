@@ -1,9 +1,9 @@
 @php
     $defaults = [
-        ['year' => '2008', 'label' => 'Origem', 'title' => 'O nascimento de uma visão', 'text' => 'A SAX nasce no Paraguai para reunir curadoria internacional, arquitetura e hospitalidade.'],
-        ['year' => '2012', 'label' => 'Ciudad del Este', 'title' => 'Um destino ganha forma', 'text' => 'A experiência se consolida como referência regional em moda, beleza, casa e lifestyle.'],
-        ['year' => '2023', 'label' => 'Novos capítulos', 'title' => 'Experiências para momentos únicos', 'text' => 'Bridal, Palace e Café & Bistrô ampliam as possibilidades do universo SAX.'],
-        ['year' => 'Hoje', 'label' => 'Legado em movimento', 'title' => 'Sempre uma nova descoberta', 'text' => 'A mesma assinatura continua evoluindo com novas marcas, sabores e encontros.'],
+        ['year' => '2008', 'label' => $copy('inst_origin', 'Origem'), 'title' => $copy('inst_first_title', 'O nascimento de uma visão'), 'text' => $copy('inst_first_text', 'A SAX nasce no Paraguai para reunir curadoria internacional, arquitetura e hospitalidade.')],
+        ['year' => '2012', 'label' => 'Ciudad del Este', 'title' => $copy('inst_second_title', 'Um destino ganha forma'), 'text' => $copy('inst_second_text', 'A experiência se consolida como referência regional em moda, beleza, casa e lifestyle.')],
+        ['year' => '2023', 'label' => $copy('inst_chapters', 'Novos capítulos'), 'title' => $copy('inst_third_title', 'Experiências para momentos únicos'), 'text' => $copy('inst_third_text', 'Bridal, Palace e Café & Bistrô ampliam as possibilidades do universo SAX.')],
+        ['year' => $copy('inst_today', 'Hoje'), 'label' => $copy('inst_legacy', 'Legado em movimento'), 'title' => $copy('inst_today_title', 'Sempre uma nova descoberta'), 'text' => $copy('inst_today_text', 'A mesma assinatura continua evoluindo com novas marcas, sabores e encontros.')],
     ];
     $milestones = collect($institucional->history_milestones ?: $defaults)->map(function ($item) use ($dbLocale) {
         if (isset($item[$dbLocale])) {

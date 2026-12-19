@@ -3,9 +3,16 @@
 @section('content')
 @php
     $dbLocale = translation_locale();
-    $translation = $institucional->translations->firstWhere('locale', $dbLocale)
-        ?: $institucional->translations->firstWhere('locale', 'pt-br');
-    $copy = fn (string $field, string $fallback) => filled(data_get($translation, $field)) ? data_get($translation, $field) : $fallback;
+    $translation = $institucional->translations->firstWhere('locale', $dbLocale);
+    $copy = function (string $field, string $fallback) use ($translation) {
+        $value = data_get($translation, $field);
+        if (filled($value)) {
+            return $value;
+        }
+
+        $key = "messages.$field";
+        return Lang::hasForLocale($key) ? __($key) : $fallback;
+    };
     $sceneryUrls = collect($sceneryPool ?? [])->map(fn ($path) => asset('storage/' . $path))->values();
 @endphp
 

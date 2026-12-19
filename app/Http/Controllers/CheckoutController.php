@@ -872,7 +872,7 @@ class CheckoutController extends Controller
         $message .= 'Total: '.currency($total)."\nCliente: {$user->name}\nTelefone: +{$user->phone_country}{$user->phone_number}\n";
         $message .= 'Pedido no painel: '.route('admin.orders.show', $order->id)."\n";
 
-        return redirect('https://wa.me/595984167575?text='.urlencode($message));
+        return redirect('https://wa.me/'.config('services.support_whatsapp').'?text='.urlencode($message));
     }
 
     public function deposito(Order $order)

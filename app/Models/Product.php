@@ -425,7 +425,11 @@ class Product extends Model
             $hasLettersAndNumbers = preg_match('/[A-Z]/', $token) && preg_match('/\d/', $token);
             $isLongNumericReference = ctype_digit($token) && strlen($token) >= 5;
 
-            if ($hasLettersAndNumbers || $isLongNumericReference) {
+            // Short mixed tokens such as "1DR" are collection names reused by
+            // unrelated products (wallets, handbags and belts). Keep the full
+            // product reference in that case so relationship suggestions do not
+            // collapse different product types into the same family.
+            if (($hasLettersAndNumbers && strlen($token) >= 4) || $isLongNumericReference) {
                 return $token;
             }
         }

@@ -32,7 +32,6 @@ class Institucional extends Model
         'founded_year',
         'history_milestones',
         'hero_autoplay_seconds',
-        'iframe_tour_360',
         'iframe_ponte_amizade',
         'iframe_centro_cde',
     ];

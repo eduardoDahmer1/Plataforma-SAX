@@ -743,7 +743,7 @@ class CatalogAttributesTest extends TestCase
         $this->assertSame(0, $this->catalog->prepareForEditor($product, $result)['attribute_review']['accepted']);
     }
 
-    public function test_product_update_saves_content_and_returns_attribute_drafts_after_failure(): void
+    public function test_product_update_skips_invalid_ai_rows_and_preserves_manual_drafts(): void
     {
         Schema::table('products', function (Blueprint $table) {
             foreach (['slug', 'highlights', 'stores', 'shipping_country_of_origin', 'shipping_hs_code'] as $column) $table->text($column)->nullable();
@@ -762,10 +762,22 @@ class CatalogAttributesTest extends TestCase
         $response = $this->actingAs($editor)->putJson(route('admin.products.update', $product), [
             'sku' => $product->sku, 'price' => 32, 'stock' => 7, 'catalog_values' => [$row],
         ])->assertOk()->assertJsonPath('success', true)->assertJsonCount(1, 'attribute_errors');
-        $this->assertStringContainsString('/'.$product->id.'/edit', $response->json('redirect'));
+        $this->assertSame(route('admin.products.index'), $response->json('redirect'));
         $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 32, 'stock' => 7]);
         $this->assertDatabaseCount('product_attribute_values', 0);
-        $response->assertSessionHas('catalog_attribute_drafts');
+        $response->assertSessionMissing('catalog_attribute_drafts')->assertSessionMissing('catalog_attribute_errors');
+
+        $returnTo = route('admin.products.index', ['page' => 3]);
+        $row = $this->catalog->prepareForEditor($product->fresh(), $this->proposal($attribute, $product))['attribute_review']['items'][0]['value'];
+        $this->put(route('admin.products.update', $product), [
+            'sku' => $product->sku, 'price' => 32, 'stock' => 7, 'size' => 'L', 'return_to' => $returnTo, 'catalog_values' => [$row],
+        ])->assertRedirect($returnTo)->assertSessionMissing('catalog_attribute_errors');
+        $this->assertDatabaseCount('product_attribute_values', 0);
+
+        $this->put(route('admin.products.update', $product), [
+            'sku' => $product->sku, 'price' => 32, 'stock' => 7,
+            'catalog_values' => [['attribute_id' => $attribute->id, 'mode' => 'value', 'boolean' => 'invalid']],
+        ])->assertSessionHas('catalog_attribute_drafts');
     }
 
     public function test_pending_option_proposal_cannot_replace_a_new_manual_decision(): void

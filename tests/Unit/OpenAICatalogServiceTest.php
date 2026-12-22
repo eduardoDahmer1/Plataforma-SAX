@@ -24,7 +24,7 @@ class OpenAICatalogServiceTest extends TestCase
                         'type' => 'output_text',
                         'text' => json_encode([
                             'editorial_summary' => 'Resumen',
-                            'commercial_name' => ['pt_br' => 'marca produto', 'es' => 'marca producto', 'en' => 'brand product'],
+                            'commercial_name' => ['pt_br' => 'marca produto', 'es' => 'ea7 emporio armani conjunto camiseta y short', 'en' => 'Emporio Armani EA7 T-shirt set'],
                             'descriptions' => ['pt_br' => str_repeat('Descrição factual. ', 8), 'es' => str_repeat('Descripción factual. ', 8), 'en' => str_repeat('Factual description. ', 8)],
                             'verified_attributes' => ['brand' => 'Marca'],
                             'suggested_attributes' => [],
@@ -80,6 +80,8 @@ class OpenAICatalogServiceTest extends TestCase
 
         $result = $this->serviceWithTaxonomy()->generateProductProposal($product);
 
+        $this->assertSame('EA7 CONJUNTO CAMISETA Y SHORT', $result['proposal']['commercial_name']['es']);
+        $this->assertSame('EA7 T-SHIRT SET', $result['proposal']['commercial_name']['en']);
         $this->assertSame('MARCA PRODUTO', $result['proposal']['commercial_name']['pt_br']);
         $this->assertSame(str_repeat('Descripción factual. ', 8), $result['proposal']['descriptions']['es']);
         $this->assertNull($result['proposal']['taxonomy_selection']['category_id']);
@@ -134,9 +136,11 @@ class OpenAICatalogServiceTest extends TestCase
 
         $knownData = json_decode(str($requestBody['input'])->after("\n")->toString(), true);
 
-        $this->assertStringContainsString('dos párrafos breves, sin cuota de palabras', $requestBody['instructions']);
+        $this->assertStringContainsString('«SHORT» en commercial_name.es', $requestBody['instructions']);
+        $this->assertStringContainsString('Nunca uses «pantalón corto» ni «pantalones cortos»', $requestBody['instructions']);
+        $this->assertStringContainsString('entre 90 y 130 palabras en dos párrafos bien desarrollados', $requestBody['instructions']);
         $this->assertStringContainsString('tono cercano y seductor', $requestBody['instructions']);
-        $this->assertStringContainsString('Si hay poco que contar, basta un párrafo', $requestBody['instructions']);
+        $this->assertStringContainsString('prefiere un texto más corto antes que repetir ideas', $requestBody['instructions']);
         $this->assertStringContainsString('Conserva números que formen parte del', $requestBody['instructions']);
         $this->assertStringContainsString('otra variante del mismo modelo', $requestBody['instructions']);
         $this->assertStringContainsString('actitud urbana', $requestBody['instructions']);
@@ -150,7 +154,8 @@ class OpenAICatalogServiceTest extends TestCase
         $this->assertStringContainsString('No limites la investigación a tres páginas', $requestBody['instructions']);
         $this->assertStringContainsString('manufacturer_reference_candidates', $requestBody['instructions']);
         $this->assertStringNotContainsString('GTIN exacto', $requestBody['instructions']);
-        $this->assertStringContainsString('puedes sugerir cómo combinar la pieza', $requestBody['instructions']);
+        $this->assertStringNotContainsString('puedes sugerir cómo combinar la pieza', $requestBody['instructions']);
+        $this->assertStringContainsString('No sugieras combinaciones con otras prendas', $requestBody['instructions']);
         $this->assertStringContainsString('allowed_categories', $requestBody['instructions']);
         $this->assertSame(['REF-123'], $knownData['manufacturer_reference_candidates']);
         $this->assertSame(10, $knownData['taxonomy']['allowed_categories'][0]['id']);
@@ -172,7 +177,7 @@ class OpenAICatalogServiceTest extends TestCase
                 'content' => [[
                     'type' => 'output_text',
                     'text' => json_encode([
-                        'editorial_summary' => '', 'commercial_name' => ['pt_br' => 'A', 'es' => 'A', 'en' => 'A'],
+                        'editorial_summary' => '', 'commercial_name' => ['pt_br' => 'EA7 EMPORIO ARMANI CONJUNTO DE CAMISETA E BERMUDA', 'es' => 'EMPORIO ARMANI CAMISETA', 'en' => 'A'],
                         'descriptions' => ['pt_br' => 'A', 'es' => 'A', 'en' => 'A'],
                         'verified_attributes' => [], 'suggested_attributes' => [], 'seo' => ['title_pt_br' => '', 'meta_description_pt_br' => '', 'search_terms' => []],
                         'taxonomy_selection' => ['category_id' => null, 'subcategory_id' => null, 'childcategory_id' => null, 'reason' => '', 'confidence' => 'low'],
@@ -186,9 +191,30 @@ class OpenAICatalogServiceTest extends TestCase
         $product->setRelation('brand', null)->setRelation('category', null)->setRelation('subcategory', null)->setRelation('categoriasFilhas', null);
         $result = $this->serviceWithTaxonomy()->generateProductProposal($product);
 
+        $this->assertSame('EA7 CONJUNTO DE CAMISETA E BERMUDA', $result['proposal']['commercial_name']['pt_br']);
+        $this->assertSame('EMPORIO ARMANI CAMISETA', $result['proposal']['commercial_name']['es']);
         $this->assertSame('not_found', $result['research']['status']);
         $this->assertNotEmpty($result['research']['warning']);
         $this->assertSame([], $result['research']['sources']);
+    }
+
+    public function test_optical_names_keep_the_full_brand_and_official_model_in_all_languages(): void
+    {
+        config()->set('services.openai.api_key', 'test-key');
+        $names = array_fill_keys(['pt_br', 'es', 'en'], 'EA7 EMPORIO ARMANI EA1234');
+        Http::fake(['api.openai.com/*' => Http::response([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'content' => [['type' => 'output_text',
+                'text' => json_encode(['commercial_name' => $names, 'descriptions' => array_fill_keys(array_keys($names), 'Texto')]),
+            ]]]],
+        ])]);
+        $product = Product::make(['external_name' => 'EA1234', 'category_id' => 149]);
+        $product->setRelation('brand', null)->setRelation('category', null)->setRelation('subcategory', null)->setRelation('categoriasFilhas', null);
+        $result = $this->serviceWithTaxonomy()->generateProductProposal($product);
+        $this->assertSame($names, $result['proposal']['commercial_name']);
+        $instructions = Http::recorded()[0][0]['instructions'];
+        $this->assertStringContainsString('mantén MARCA + MODELO', $instructions);
+        $this->assertStringContainsString('Una referencia oficial verificada', $instructions);
     }
 
     public function test_legacy_description_endpoint_reuses_the_unified_generation(): void

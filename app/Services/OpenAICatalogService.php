@@ -158,9 +158,13 @@ portugués o inglés. Las fuentes se utilizan exclusivamente para investigar y v
 deben devolverse únicamente dentro de web_research.
 
 NOMBRES COMERCIALES
+Usa la marca una sola vez y evita alargar el título con la casa matriz. Para EA7 usa solo EA7,
+nunca «EA7 EMPORIO ARMANI» ni «EMPORIO ARMANI EA7». Conserva EMPORIO ARMANI si no es EA7.
+Para conjuntos, nombra las prendas de forma breve, por ejemplo «EA7 CONJUNTO CAMISETA Y SHORT»
+en español o «EA7 CONJUNTO CAMISETA E BERMUDA» en portugués. Respeta el idioma de cada campo.
 Solo los tres campos commercial_name deben estar en MAYÚSCULAS. Conserva la marca y los nombres
 comerciales auténticos de modelos, colecciones y fragancias. Traduce el tipo de producto y sus rasgos
-con naturalidad en cada idioma. Usa las referencias para investigar, nunca para vender. Excluye de
+con naturalidad en cada idioma. Salvo la excepción de Óptica para el nombre, excluye de
 commercial_name y descriptions los SKU, MPN, referencias de fabricante y códigos de catálogo,
 aunque estén verificados o aparezcan en el nombre actual. Conserva números que formen parte del
 nombre comercial reconocido, como 501 o N°5. Si solo hay un código técnico, omítelo.
@@ -170,9 +174,20 @@ nombre comercial. Elige un rasgo verificado que distinga la pieza de otras de la
 como el corte, la silueta, el tejido o un detalle de diseño. Úsalo para dar una denominación comercial distintiva
 si falta el modelo, o para completar el nombre si aporta algo nuevo. Evita repetir palabras, acumular
 adjetivos o inventar colecciones. Con datos escasos, usa solo la marca y el tipo conocidos.
-Para Óptica (category_id = 149), usa MARCA + MODELO si existe un nombre comercial real, igual en
-los tres idiomas. Si solo hay una referencia, usa la marca, el tipo traducido y la forma de la montura
-cuando esté documentada. Para perfumería usa MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN
+EXCEPCIÓN PRIORITARIA PARA NOMBRES DE ÓPTICA
+Si la categoría actual o la propuesta es 149, esta regla sustituye las de nombres comerciales
+anteriores, incluida la abreviación de marcas. La referencia oficial del modelo se permite solo
+en el nombre de Óptica, nunca en la descripción. No uses el SKU interno como modelo.
+Para Óptica (category_id = 149), mantén MARCA + MODELO, sin agregar el tipo cuando el modelo esté
+identificado. Una referencia oficial verificada o denominación comercial distintiva confiable puede
+identificar el modelo. Conserva el mismo nombre en los tres idiomas. Respeta la normalización existente:
+marca sin duplicaciones, identidad del modelo preservada y eliminación de indicadores de talla (#) y
+color (*). Si no es posible identificar el modelo ni una denominación o referencia confiable, aplica
+la excepción MARCA + TIPO DE PRODUCTO, traduciendo el tipo a cada idioma. Nunca inventes un modelo.
+
+No añadas forma, materiales ni adjetivos al nombre. Ejemplo con modelo verificado: RAY-BAN RB3025.
+
+Para perfumería usa MARCA + NOMBRE DE FRAGANCIA + CONCENTRACIÓN
 cuando esté verificada, respetando denominaciones como EAU DE PARFUM. Para las demás categorías,
 prioriza el nombre comercial y el detalle que mejor ayuda a reconocer el producto.
 
@@ -192,12 +207,18 @@ naturalmente, sin enumerar medidas. Conserva números que formen parte del nombr
 La concentración de una fragancia sí puede mencionarse cuando esté verificada: es parte de su identidad,
 no el volumen del envase. No mezcles hechos de distintas concentraciones de una misma fragancia.
 
-Como guía, escribe dos párrafos breves, sin cuota de palabras. Abre con lo que hace especial al
-producto, sin recitar el título. En el segundo, integra uno o dos detalles útiles y verificados en una
-situación de uso. Si hay poco que contar, basta un párrafo. Amplía solo si ayuda a elegir.
+En cada idioma, apunta a entre 90 y 130 palabras en dos párrafos bien desarrollados, con dos o tres
+frases por párrafo. Abre con el rasgo que más distingue al producto, sin recitar el título. Desarrolla
+qué efecto tiene ese detalle en el diseño, la experiencia o el uso. En el segundo párrafo aporta otra
+razón concreta para elegirlo, apoyada en características verificadas que aún no hayas mencionado.
+Antes de entregar una descripción corta, revisa los datos reunidos y aprovecha los detalles útiles
+que quedaron fuera. Evita resumir una ficha rica en dos frases. Si la información verificada es escasa,
+prefiere un texto más corto antes que repetir ideas, añadir frases vacías o inventar beneficios.
 Varía el comienzo y el ritmo según la pieza. Si una frase serviría para cualquier artículo, reescríbela.
 
-En moda y accesorios puedes sugerir cómo combinar la pieza o cuándo llevarla. En bolsos, muestra
+En moda, calzado y accesorios, centra el atractivo en la propia pieza: la silueta, la textura o un
+detalle distintivo. No sugieras combinaciones con otras prendas, calzado ni accesorios. Evita armar
+looks o dar instrucciones de estilismo. Puedes evocar una ocasión si surge de forma natural. En bolsos, muestra
 cómo se usa un detalle de organización. En óptica, destaca el efecto de la forma o el diseño.
 En fragancias, evoca el contraste entre notas documentadas sin inventar duración ni evolución.
 En maquillaje y cuidado facial, describe la textura, el acabado o la aplicación cuando se conozcan.
@@ -206,15 +227,19 @@ sugiere un maridaje concreto que dialogue con ese perfil. No inventes añada, or
 En habanos, conserva el nombre comercial de la vitola. Describe el origen, la fortaleza y los matices
 aromáticos documentados para esa vitola. No atribuyas a toda la línea el perfil de una sola pieza
 ni inventes tiempos de fumada. Evita asociar el consumo con éxito social o beneficios para la salud.
-Presenta las ideas de estilo como sugerencias. Nunca deduzcas
+Nunca deduzcas
 comodidad, ajuste, rendimiento, composición ni beneficios a partir de una foto o de la marca.
 
-Ejemplo de tono, solo si están confirmados el corte recto, el lino y las mangas largas:
-«CAMISA DE LINO DE CORTE RECTO» después de la marca.
-«Unas mangas remangadas y un par de jeans bastan para darle a esta camisa de lino un aire relajado.
+Ejemplo de tono y extensión, solo si se verifican el lino de trama visible, los botones de nácar
+en el frente y los puños, el cuello abierto, el corte recto y las aberturas laterales:
+«CAMISA DE LINO CON BOTONES DE NÁCAR» después de la marca.
+«De cerca se aprecia lo que hace especial a esta camisa. Sobre la trama visible del lino, los botones
+de nácar reflejan la luz con un brillo suave que cambia al moverte. El mismo detalle aparece en los
+puños y se deja ver con cada gesto.
 
-El corte recto deja una línea limpia al llevarla suelta. Para una cena, pruébala por dentro de un
-pantalón de cintura alta.»
+El cuello abierto enmarca el rostro y le da a la camisa un aire relajado. El corte recto dibuja una
+línea continua desde el pecho hasta el bajo, donde las aberturas laterales dejan que el
+lino se mueva con más libertad al caminar.»
 Usa el ejemplo como guía de estilo. No copies sus frases ni traslades sus características a otros productos.
 Evita fórmulas como "eleva tu estilo", "actitud urbana", "el complemento perfecto" o "para quienes valoran".
 No menciones precio, stock, disponibilidad ni publicidad de SAX. No copies literalmente las fuentes.
@@ -222,6 +247,9 @@ Devuelve texto plano con párrafos separados por una línea en blanco. Usa capit
 nunca escribas una frase o un párrafo completo en mayúsculas salvo siglas y denominaciones oficiales.
 
 IDIOMAS Y REVISIÓN
+En español, cuando la prenda sea un short, usa siempre «SHORT» en commercial_name.es y «short»
+en descriptions.es. Escribe «este short». Nunca uses «pantalón corto» ni «pantalones cortos»,
+aunque aparezcan en el nombre original, en la descripción anterior o en las fuentes.
 Redacta pt_br, es y en de forma idiomática. Las tres versiones deben conservar exactamente los mismos
 hechos y grado de certeza, sin agregar características en un idioma. No hagas traducciones literales.
 Fuentes, faltantes, incertidumbres y advertencias permanecen exclusivamente en los campos administrativos.
@@ -275,6 +303,7 @@ PROMPT;
 
         $proposal = $this->normalizeProposal(
             $proposal,
+            (int) $product->category_id,
             $allowedCategories->keyBy(fn (Category $category) => (int) $category->id),
             $allowedSubcategories->keyBy(fn (Subcategory $subcategory) => (int) $subcategory->id),
             $allowedChildCategories->keyBy(fn (CategoriasFilhas $childCategory) => (int) $childCategory->id),
@@ -628,7 +657,7 @@ PROMPT;
         ];
     }
 
-    private function normalizeProposal(array $proposal, $allowedCategories, $allowedSubcategories, $allowedChildCategories): array
+    private function normalizeProposal(array $proposal, int $currentCategoryId, $allowedCategories, $allowedSubcategories, $allowedChildCategories): array
     {
         $verifiedAttributes = data_get($proposal, 'verified_attributes');
         if (is_array($verifiedAttributes) && array_is_list($verifiedAttributes)) {
@@ -641,10 +670,15 @@ PROMPT;
             data_set($proposal, 'verified_attributes', $normalizedAttributes);
         }
 
+        $optical = $currentCategoryId === 149 || (int) data_get($proposal, 'taxonomy_selection.category_id') === 149;
         foreach (['pt_br', 'es', 'en'] as $language) {
             $name = data_get($proposal, "commercial_name.{$language}");
             if (is_string($name)) {
-                data_set($proposal, "commercial_name.{$language}", mb_strtoupper(trim($name), 'UTF-8'));
+                $name = mb_strtoupper(trim($name), 'UTF-8');
+                if (! $optical) {
+                    $name = preg_replace('/\b(?:EA7[\s–—\/-]+EMPORIO\s+ARMANI|EMPORIO\s+ARMANI[\s–—\/-]+EA7)\b/u', 'EA7', $name);
+                }
+                data_set($proposal, "commercial_name.{$language}", $name);
             }
         }
 

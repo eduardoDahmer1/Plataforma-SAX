@@ -129,7 +129,10 @@
             @csrf
             @method('PUT')
             <input type="hidden" name="return_to" value="{{ request('return_to') }}">
+            <input type="hidden" name="selective_update" value="1">
             <input type="hidden" id="productAiGeneratedAt" name="ai_generated_at" value="">
+            <input type="hidden" id="syncSizeRelationships" name="sync_size_relationships" value="0">
+            <input type="hidden" id="syncColorRelationships" name="sync_color_relationships" value="0">
 
             <div class="product-edit-savebar d-flex flex-wrap align-items-center justify-content-between gap-2 rounded mb-3">
                 <span id="productUnsavedStatus" class="small text-muted" role="status" aria-live="polite">Sem alterações pendentes</span>

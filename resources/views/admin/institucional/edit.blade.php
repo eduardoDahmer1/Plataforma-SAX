@@ -32,7 +32,7 @@
         'Vídeos e chamada final' => [
             ['inst_videos_eyebrow', 'Chamada dos vídeos', 'Ex.: Paraguai ao vivo', 'text'],
             ['inst_videos_title', 'Título dos vídeos', 'Ex.: Conectados com Ciudad del Este', 'text'],
-            ['inst_videos_description', 'Descrição dos vídeos', 'Contexto para as câmeras e o tour', 'textarea'],
+            ['inst_videos_description', 'Descrição dos vídeos', 'Contexto para as câmeras', 'textarea'],
             ['inst_cta_eyebrow', 'Chamada final', 'Ex.: Viva a experiência', 'text'],
             ['inst_cta_title', 'Título final', 'Ex.: Sua próxima descoberta começa aqui', 'text'],
             ['inst_cta_description', 'Descrição final', 'Convite para visitar ou entrar em contato', 'textarea'],
@@ -60,7 +60,7 @@
         :submitLabel="__('messages.guardar_cambios_btn')" />
 
     <x-admin.alert />
-    <x-admin.translation-guide shared="Imagens, métricas, ordem automática, câmeras e tour são compartilhados. Todos os textos editoriais aceitam PT, ES e EN." />
+    <x-admin.translation-guide shared="Imagens, métricas, ordem automática e câmeras são compartilhados. Todos os textos editoriais aceitam PT, ES e EN." />
 
     <div class="row g-4">
         <div class="col-lg-8 d-flex flex-column gap-4">
@@ -165,9 +165,8 @@
             </div>
 
             <div class="sax-premium-card shadow-sm overflow-hidden">
-                <x-admin.block-header icon="fas fa-vr-cardboard" number="08" title="Vídeos do Paraguai e tour virtual" />
+                <x-admin.block-header icon="fas fa-video" number="08" title="Câmeras do Paraguai" />
                 <div class="p-4">
-                    <div class="mb-3"><label class="sax-form-label">Tour 360°</label><textarea name="iframe_tour_360" class="form-control sax-input font-monospace small" rows="3">{{ old('iframe_tour_360', $institucional->iframe_tour_360) }}</textarea></div>
                     <div class="row g-3">
                         <div class="col-md-6"><label class="sax-form-label">Câmera Ponte da Amizade</label><textarea name="iframe_ponte_amizade" class="form-control sax-input font-monospace small" rows="3">{{ old('iframe_ponte_amizade', $institucional->iframe_ponte_amizade) }}</textarea></div>
                         <div class="col-md-6"><label class="sax-form-label">Câmera Centro CDE</label><textarea name="iframe_centro_cde" class="form-control sax-input font-monospace small" rows="3">{{ old('iframe_centro_cde', $institucional->iframe_centro_cde) }}</textarea></div>

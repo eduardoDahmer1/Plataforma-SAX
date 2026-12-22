@@ -951,6 +951,11 @@ class ProductControllerAdmin extends Controller
             'parent_id' => 'nullable|array',
             'color_parent_id' => 'nullable|array',
             'force_as_parent' => 'nullable|boolean',
+            'sync_size_relationships' => 'nullable|boolean',
+            'sync_color_relationships' => 'nullable|boolean',
+            'selective_update' => 'nullable|boolean',
+            'changed_fields' => 'nullable|array',
+            'changed_fields.*' => 'string|max:100',
             'stores' => 'nullable|array',
             'size' => 'nullable|string|max:50',
             'colors_values' => 'nullable|array|max:8',
@@ -965,9 +970,42 @@ class ProductControllerAdmin extends Controller
             return DB::transaction(function () use ($request, $product) {
                 $isCurrentlySizeVariant = ($product->product_role ?? null) === 'F' || ! empty($product->parent_id);
                 $promoteToParent = $request->boolean('force_as_parent') && $isCurrentlySizeVariant;
+                $selectiveUpdate = $request->boolean('selective_update');
+                $changedFields = collect((array) $request->input('changed_fields', []))->map(fn ($field) => (string) $field);
+                $fieldWasChanged = fn (string $field): bool => ! $selectiveUpdate || $changedFields->contains($field);
+                // Requests made by the current editor always send these intent flags.
+                // Older API/tests that omit them keep the previous full-sync behavior.
+                $syncSizeRelationships = $request->has('sync_size_relationships')
+                    ? $request->boolean('sync_size_relationships')
+                    : true;
+                $syncColorRelationships = $request->has('sync_color_relationships')
+                    ? $request->boolean('sync_color_relationships')
+                    : true;
+                if ($selectiveUpdate) {
+                    $syncSizeRelationships = $syncSizeRelationships && $fieldWasChanged('parent_id');
+                    $syncColorRelationships = $syncColorRelationships && $fieldWasChanged('color_parent_id');
+                }
+                if ($promoteToParent) {
+                    $syncSizeRelationships = true;
+                    $syncColorRelationships = true;
+                } elseif ($isCurrentlySizeVariant) {
+                    $syncSizeRelationships = false;
+                    $syncColorRelationships = false;
+                }
+
                 $originalFamilyRootId = ! empty($product->color_parent_id) ? (int) $product->color_parent_id : (int) $product->id;
-                $selectedSizeChildIds = array_values(array_filter(array_unique(array_filter((array) $request->input('parent_id', []))), fn ($childId) => (int) $childId !== (int) $product->id));
-                $selectedColorFamilyMemberIds = array_values(array_filter(array_unique(array_filter((array) $request->input('color_parent_id', []))), fn ($memberId) => (int) $memberId !== (int) $product->id));
+                $currentSizeChildIds = Product::where('parent_id', $product->id)
+                    ->where('product_role', 'F')
+                    ->pluck('id')->map(fn ($id) => (int) $id)->values()->toArray();
+                $currentColorFamilyMemberIds = Product::where('color_parent_id', $originalFamilyRootId)
+                    ->where('product_role', 'P')->where('id', '!=', $product->id)
+                    ->pluck('id')->map(fn ($id) => (int) $id)->values()->toArray();
+                $selectedSizeChildIds = $syncSizeRelationships
+                    ? array_values(array_filter(array_unique(array_filter((array) $request->input('parent_id', []))), fn ($childId) => (int) $childId !== (int) $product->id))
+                    : $currentSizeChildIds;
+                $selectedColorFamilyMemberIds = $syncColorRelationships
+                    ? array_values(array_filter(array_unique(array_filter((array) $request->input('color_parent_id', []))), fn ($memberId) => (int) $memberId !== (int) $product->id))
+                    : $currentColorFamilyMemberIds;
                 $aiPreparation = ProductAiPreparation::where('product_id', $product->id)->lockForUpdate()->first();
                 $submittedAiGeneratedAt = $request->filled('ai_generated_at')
                     ? Carbon::parse((string) $request->input('ai_generated_at'))
@@ -978,12 +1016,7 @@ class ProductControllerAdmin extends Controller
                     && $aiPreparation->generated_at->equalTo($submittedAiGeneratedAt)
                     && $this->requestHasCompleteAiCatalogContent($request);
 
-                if ($isCurrentlySizeVariant) {
-                    $selectedSizeChildIds = [];
-                    $selectedColorFamilyMemberIds = [];
-                }
-
-                if (! empty($selectedSizeChildIds)) {
+                if ($syncSizeRelationships && ! empty($selectedSizeChildIds)) {
                     $selectedSizeChildIds = Product::whereIn('id', $selectedSizeChildIds)
                         ->with('brand:id,name')->get(['id', 'brand_id', 'name', 'external_name', 'color', 'size'])
                         ->filter(fn (Product $candidate) => app(\App\Services\ProductRelationshipSearch::class)->compatibleSize($product, $candidate))
@@ -996,7 +1029,9 @@ class ProductControllerAdmin extends Controller
                 // Uma cor que foi relacionada equivocadamente como variante de
                 // tamanho pode voltar a ser a âncora da própria cor. Os demais
                 // tamanhos com a mesma referência/cor acompanham essa nova âncora.
-                $selectedColorCandidates = Product::whereIn('id', $selectedColorFamilyMemberIds)->get();
+                $selectedColorCandidates = $syncColorRelationships
+                    ? Product::whereIn('id', $selectedColorFamilyMemberIds)->get()
+                    : collect();
                 foreach ($selectedColorCandidates as $candidate) {
                     if ($candidate->product_role !== 'F' && empty($candidate->parent_id)) {
                         continue;
@@ -1028,8 +1063,12 @@ class ProductControllerAdmin extends Controller
                     }
                 }
 
-                $selectedColorFamilyMemberIds = Product::whereIn('id', $selectedColorFamilyMemberIds)->where('product_role', 'P')->pluck('id')->map(fn ($memberId) => (int) $memberId)->unique()->values()->toArray();
-                $selectedColorFamilyMembers = Product::whereIn('id', $selectedColorFamilyMemberIds)->get(['id', 'color_parent_id']);
+                if ($syncColorRelationships) {
+                    $selectedColorFamilyMemberIds = Product::whereIn('id', $selectedColorFamilyMemberIds)->where('product_role', 'P')->pluck('id')->map(fn ($memberId) => (int) $memberId)->unique()->values()->toArray();
+                }
+                $selectedColorFamilyMembers = $syncColorRelationships
+                    ? Product::whereIn('id', $selectedColorFamilyMemberIds)->get(['id', 'color_parent_id'])
+                    : collect();
                 $resolveExistingFamilyRoot = function (Product $anchor): ?int {
                     $candidateRootId = ! empty($anchor->color_parent_id) ? (int) $anchor->color_parent_id : (int) $anchor->id;
                     $hasOtherAnchorsInFamily = Product::where('product_role', 'P')
@@ -1053,7 +1092,7 @@ class ProductControllerAdmin extends Controller
                     ]);
                 }
 
-                $shouldSyncColorFamily = ! $isCurrentlySizeVariant || $promoteToParent;
+                $shouldSyncColorFamily = $syncColorRelationships && (! $isCurrentlySizeVariant || $promoteToParent);
                 $targetFamilyRootId = $promoteToParent ? (int) $product->id : ($shouldSyncColorFamily ? $selectedExistingFamilyRoots[0] ?? (int) $product->id : $originalFamilyRootId);
                 $currentFamilyAnchorIds = $shouldSyncColorFamily
                     ? Product::where('product_role', 'P')
@@ -1068,26 +1107,36 @@ class ProductControllerAdmin extends Controller
                     : [];
                 $desiredColorAnchorIds = $shouldSyncColorFamily ? array_values(array_unique(array_merge([(int) $product->id], $selectedColorFamilyMemberIds))) : [];
 
-                $data = $request->only([
-                    'sku', 'brand_id', 'category_id', 'subcategory_id', 'childcategory_id', 'size', 'price', 'stock',
-                ]);
-                $data['size'] = filled($data['size'] ?? null) ? trim((string) $data['size']) : $product->inferredSize();
+                $data = [];
+                foreach (['sku', 'brand_id', 'category_id', 'subcategory_id', 'childcategory_id', 'size', 'price', 'stock'] as $field) {
+                    if ($fieldWasChanged($field) && $request->has($field)) {
+                        $data[$field] = $request->input($field);
+                    }
+                }
+                if (array_key_exists('size', $data)) {
+                    $data['size'] = filled($data['size']) ? trim((string) $data['size']) : $product->inferredSize();
+                }
 
-                if ($request->has('translate.pt-br')) {
+                $translationsChanged = $fieldWasChanged('translate') && $request->has('translate');
+                if ($translationsChanged && $request->has('translate.pt-br')) {
                     $data['name'] = $request->input('translate.pt-br.name');
                     $data['description'] = $request->input('translate.pt-br.details');
                 }
 
-                if ($request->has('no_color')) {
-                    $data['color'] = null;
-                    if (Product::supportsMultipleColors()) {
-                        $data['colors'] = [];
-                    }
-                } elseif ($request->has('colors_values')) {
-                    $colors = array_values(array_unique(array_map('strtoupper', (array) $request->input('colors_values'))));
-                    $data['color'] = $colors[0] ?? null;
-                    if (Product::supportsMultipleColors()) {
-                        $data['colors'] = $colors;
+                $colorsChanged = ($fieldWasChanged('no_color') || $fieldWasChanged('colors_values'))
+                    && ($selectiveUpdate || $request->has('no_color') || $request->has('colors_values'));
+                if ($colorsChanged) {
+                    if ($request->has('no_color')) {
+                        $data['color'] = null;
+                        if (Product::supportsMultipleColors()) {
+                            $data['colors'] = [];
+                        }
+                    } else {
+                        $colors = array_values(array_unique(array_map('strtoupper', (array) $request->input('colors_values', []))));
+                        $data['color'] = $colors[0] ?? null;
+                        if (Product::supportsMultipleColors()) {
+                            $data['colors'] = $colors;
+                        }
                     }
                 }
 
@@ -1130,6 +1179,7 @@ class ProductControllerAdmin extends Controller
                     }
                 }
 
+                $galleryChanged = ! empty($requestedGalleryRemovals) || $request->hasFile('gallery');
                 if ($request->hasFile('gallery')) {
                     foreach ($request->file('gallery') as $image) {
                         $newImagePath = $this->convertToWebp($image, 'gallery');
@@ -1138,36 +1188,59 @@ class ProductControllerAdmin extends Controller
                         }
                     }
                 }
-                $data['gallery'] = array_values($currentGallery);
+                if ($galleryChanged) {
+                    $data['gallery'] = array_values($currentGallery);
+                }
 
                 $photoForStatus = $data['photo'] ?? $product->photo;
                 $galleryForStatus = $data['gallery'] ?? $product->gallery;
                 $descriptionForStatus = $data['description'] ?? $product->description;
-                $data['status'] = ! $product->is_outlet
-                    && Product::hasUsableImage($photoForStatus, $galleryForStatus)
-                    && (float) $data['price'] >= Product::MINIMUM_VISIBLE_PRICE
-                    && (int) $data['stock'] > 0
-                    && trim((string) $descriptionForStatus) !== ''
-                    ? 1 : 0;
-
-                $data['highlights'] = json_encode($request->input('highlights', []));
-                $data['stores'] = json_encode($request->input('stores', []));
-                $data['color_parent_id'] = $targetFamilyRootId;
-                $data['product_role'] = $promoteToParent || ! empty($selectedSizeChildIds) || ! empty($selectedColorFamilyMemberIds) ? 'P' : ($product->product_role ?: 'P');
-                if ($data['product_role'] === 'P') {
-                    $data['parent_id'] = null;
+                if (array_intersect(array_keys($data), ['photo', 'gallery', 'description', 'price', 'stock'])) {
+                    $data['status'] = ! $product->is_outlet
+                        && Product::hasUsableImage($photoForStatus, $galleryForStatus)
+                        && (float) ($data['price'] ?? $product->price) >= Product::MINIMUM_VISIBLE_PRICE
+                        && (int) ($data['stock'] ?? $product->stock) > 0
+                        && trim((string) $descriptionForStatus) !== ''
+                        ? 1 : 0;
                 }
 
-                if (auth()->check()) {
-                    $data['updated_by'] = auth()->id();
-                    $data['admin_edited_at'] = now();
+                if ($fieldWasChanged('highlights')) {
+                    $data['highlights'] = json_encode($request->input('highlights', []));
+                }
+                if ($fieldWasChanged('stores')) {
+                    $data['stores'] = $request->input('stores', []);
+                }
+                if ($shouldSyncColorFamily) {
+                    $data['color_parent_id'] = $targetFamilyRootId;
+                }
+                if ($syncSizeRelationships || $shouldSyncColorFamily) {
+                    $data['product_role'] = $promoteToParent || ! empty($selectedSizeChildIds) || ! empty($selectedColorFamilyMemberIds)
+                        ? 'P'
+                        : ($product->product_role ?: 'P');
+                    if ($data['product_role'] === 'P') {
+                        $data['parent_id'] = null;
+                    }
                 }
 
-                $product->update($data);
-                $this->syncAdditionalCategories($product, $request->input('additional_categories', []));
-                $resolvedParentColor = $data['color'] ?? $product->color;
+                $additionalCategoriesChanged = $fieldWasChanged('additional_categories');
+                $catalogValuesChanged = $fieldWasChanged('catalog_values');
+                $hasExplicitSideEffects = $additionalCategoriesChanged || $translationsChanged || $catalogValuesChanged
+                    || $syncSizeRelationships || $shouldSyncColorFamily || $shouldCompleteAiPreparation;
+                $product->forceFill($data);
+                $productChangedFields = array_keys($product->getDirty());
+                if ($productChangedFields || $hasExplicitSideEffects) {
+                    if (auth()->check()) {
+                        $product->updated_by = auth()->id();
+                        $product->admin_edited_at = now();
+                    }
+                    $product->save();
+                }
+                if ($additionalCategoriesChanged) {
+                    $this->syncAdditionalCategories($product, $request->input('additional_categories', []));
+                }
+                $resolvedParentColor = $product->color;
 
-                if ($request->has('translate')) {
+                if ($translationsChanged) {
                     foreach ($request->input('translate') as $locale => $translationData) {
                         if (empty($translationData['name']) && empty($translationData['details'])) {
                             continue;
@@ -1186,14 +1259,15 @@ class ProductControllerAdmin extends Controller
                     }
                 }
 
-                // TODO: Evitar que formulários desatualizados ou validações automáticas desvinculem tamanhos sem remoção explícita.
-                Product::where('parent_id', $product->id)
-                    ->whereNotIn('id', $selectedSizeChildIds)
-                    ->update([
-                        'parent_id' => null,
-                        'color_parent_id' => DB::raw('id'),
-                        'product_role' => 'P',
-                    ]);
+                if ($syncSizeRelationships) {
+                    Product::where('parent_id', $product->id)
+                        ->whereNotIn('id', $selectedSizeChildIds)
+                        ->update([
+                            'parent_id' => null,
+                            'color_parent_id' => DB::raw('id'),
+                            'product_role' => 'P',
+                        ]);
+                }
 
                 if (! empty($selectedSizeChildIds)) {
                     $children = Product::whereIn('id', $selectedSizeChildIds)
@@ -1201,39 +1275,58 @@ class ProductControllerAdmin extends Controller
                         ->get();
 
                     foreach ($children as $child) {
-                        $childData = [
-                            'parent_id' => $product->id,
-                            'color_parent_id' => $targetFamilyRootId,
-                            'color' => $resolvedParentColor,
-                            'size' => $child->inferredSize(),
-                            'product_role' => 'F',
-                            'name' => $product->name,
-                            'description' => $product->description,
-                            'price' => $product->price,
-                            'previous_price' => $product->previous_price,
-                            'promotion_price' => $product->promotion_price,
-                            'brand_id' => $product->brand_id,
-                            'category_id' => $product->category_id,
-                            'subcategory_id' => $product->subcategory_id,
-                            'childcategory_id' => $product->childcategory_id,
-                            'photo' => $product->photo,
-                            // Query updates bypass the model's array cast.
-                            'gallery' => json_encode($data['gallery']),
-                            'highlights' => $product->highlights,
-                            'stores' => $data['stores'],
-                        ];
-
-                        if (Product::supportsMultipleColors()) {
-                            $childData['colors'] = json_encode($product->product_colors);
+                        if ($syncSizeRelationships) {
+                            $childData = [
+                                'parent_id' => $product->id,
+                                'color_parent_id' => $targetFamilyRootId,
+                                'color' => $resolvedParentColor,
+                                'size' => $child->inferredSize(),
+                                'product_role' => 'F',
+                                'name' => $product->name,
+                                'description' => $product->description,
+                                'price' => $product->price,
+                                'previous_price' => $product->previous_price,
+                                'promotion_price' => $product->promotion_price,
+                                'brand_id' => $product->brand_id,
+                                'category_id' => $product->category_id,
+                                'subcategory_id' => $product->subcategory_id,
+                                'childcategory_id' => $product->childcategory_id,
+                                'photo' => $product->photo,
+                                // Query updates bypass the model's array casts.
+                                'gallery' => json_encode($product->gallery ?? []),
+                                'highlights' => $product->getRawOriginal('highlights'),
+                                'stores' => json_encode($product->stores ?? []),
+                            ];
+                            if (Product::supportsMultipleColors()) {
+                                $childData['colors'] = json_encode($product->product_colors);
+                            }
+                            if (! $child->is_outlet) {
+                                $childData['status'] = $product->status;
+                            }
+                        } else {
+                            $childData = [];
+                            foreach (array_intersect($productChangedFields, [
+                                'name', 'description', 'price', 'brand_id', 'category_id', 'subcategory_id',
+                                'childcategory_id', 'photo', 'gallery', 'highlights', 'stores', 'color', 'colors', 'status',
+                            ]) as $field) {
+                                $childData[$field] = match ($field) {
+                                    'gallery' => json_encode($product->gallery ?? []),
+                                    'stores' => json_encode($product->stores ?? []),
+                                    'colors' => json_encode($product->product_colors),
+                                    'highlights' => $product->getRawOriginal('highlights'),
+                                    default => $product->{$field},
+                                };
+                            }
+                            if ($child->is_outlet) {
+                                unset($childData['status']);
+                            }
                         }
 
-                        if (! $child->is_outlet) {
-                            $childData['status'] = $product->status;
+                        if ($childData) {
+                            Product::where('id', $child->id)->update($childData);
                         }
 
-                        Product::where('id', $child->id)->update($childData);
-
-                        if ($request->has('translate')) {
+                        if ($translationsChanged) {
                             foreach ($request->input('translate') as $locale => $translationData) {
                                 ProductTranslation::updateOrCreate(
                                     [
@@ -1311,10 +1404,14 @@ class ProductControllerAdmin extends Controller
                 }
 
                 $attributeReport = ['errors' => [], 'rows' => []];
-                if ($request->has('catalog_values')) {
+                if ($catalogValuesChanged && $request->has('catalog_values')) {
                     $attributeReport = app(\App\Services\CatalogAttributeService::class)->saveEditorProduct($product->fresh(), (array) $request->input('catalog_values'), auth()->id());
                 }
-                if ($attributeReport['errors']) {
+                // Only manual corrections require returning to the editor. Invalid AI values
+                // have already been rolled back independently by saveEditorProduct.
+                $onlyAiFailures = count($attributeReport['rows']) === count($attributeReport['errors'])
+                    && collect($attributeReport['rows'])->every(fn ($row) => filled(data_get($row, 'ai_proposal')));
+                if ($attributeReport['errors'] && ! $onlyAiFailures) {
                     // Redirect to the saved product with only the failed attribute drafts.
                     // Other content and successful assignments have already been saved.
                     $reviewUrl = route('admin.products.edit', $product->id);
@@ -1337,6 +1434,7 @@ class ProductControllerAdmin extends Controller
                     return response()->json([
                         'success' => true,
                         'message' => 'Produto e variações atualizados!',
+                        'attribute_errors' => $attributeReport['errors'],
                         'redirect' => $redirectUrl,
                     ]);
                 }

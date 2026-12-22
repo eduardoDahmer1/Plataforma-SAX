@@ -127,26 +127,13 @@
             </div>
         </div>
 
-        {{-- 04. EXPERIÊNCIA VIRTUAL --}}
+        {{-- 04. CÂMERAS --}}
         <div class="col-12">
             <div class="sax-premium-card shadow-sm bg-white overflow-hidden">
-                <x-admin.block-header icon="fas fa-vr-cardboard" :title="__('messages.exp_virtual_cameras_label')" />
+                <x-admin.block-header icon="fas fa-video" :title="__('messages.exp_virtual_cameras_label')" />
                 <div class="p-4">
                     <div class="row g-3">
-                        <div class="col-md-6 col-lg-4">
-                            <label class="x-small text-uppercase fw-bold text-muted d-block mb-2">{{ __('messages.tour_virtual_label') }}</label>
-                            <div class="rounded overflow-hidden border bg-light d-flex align-items-center justify-content-center" style="height: 120px;">
-                                @if($institucional->iframe_tour_360)
-                                    <div class="text-center p-3">
-                                        <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
-                                        <p class="m-0 x-small fw-bold">{{ __('messages.tour_ativo_status') }}</p>
-                                    </div>
-                                @else
-                                    <span class="text-muted x-small italic">{{ __('messages.nao_configurado_status') }}</span>
-                                @endif
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-lg-4">
+                        <div class="col-md-6">
                             <label class="x-small text-uppercase fw-bold text-muted d-block mb-2">{{ __('messages.camera_ponte_label') }}</label>
                             <div class="rounded overflow-hidden border bg-light d-flex align-items-center justify-content-center" style="height: 120px;">
                                 @if($institucional->iframe_ponte_amizade)
@@ -156,7 +143,7 @@
                                 @endif
                             </div>
                         </div>
-                        <div class="col-md-6 col-lg-4">
+                        <div class="col-md-6">
                             <label class="x-small text-uppercase fw-bold text-muted d-block mb-2">{{ __('messages.camera_centro_label') }}</label>
                             <div class="rounded overflow-hidden border bg-light d-flex align-items-center justify-content-center" style="height: 120px;">
                                 @if($institucional->iframe_centro_cde)

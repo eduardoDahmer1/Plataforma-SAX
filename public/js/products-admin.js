@@ -543,12 +543,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // Imagen fallback leída del data-attribute del Blade (evita asset() en JS)
     var noImage = parentResults.dataset.noimage || '/storage/uploads/noimage.webp';
 
-    function setupSearch(inputId, btnId, resultsId, selectedId, hiddenName, searchUrl, context) {
+    function setupSearch(inputId, btnId, resultsId, selectedId, hiddenName, searchUrl, context, syncInputId) {
         const searchInput = document.getElementById(inputId);
         const searchBtn = document.getElementById(btnId);
         const resultsDiv = document.getElementById(resultsId);
         const selectedDiv = document.getElementById(selectedId);
         const resultsLabel = document.getElementById(resultsId + '_label');
+        const syncInput = document.getElementById(syncInputId);
         var activeRequest = null;
 
         if (!searchInput || !searchBtn || !resultsDiv || !selectedDiv) return;
@@ -570,6 +571,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 card.setAttribute('aria-checked', String(selected));
                 card.querySelector('.relationship-choice').textContent = selected ? '✓ Seleccionada' : '+ Seleccionar';
             });
+        }
+
+        function markRelationshipsChanged() {
+            if (!syncInput) return;
+            syncInput.value = '1';
+            syncInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
 
         function selectResultCard(card) {
@@ -605,6 +612,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<input type="hidden" name="' + hiddenName + '[]" value="' + id + '">' +
                 '</div></div>';
             selectedDiv.appendChild(newCard);
+            markRelationshipsChanged();
             updateSelectedCount();
         }
 
@@ -683,9 +691,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     resultsDiv.style.flexWrap = 'wrap';
                     if (resultsLabel) resultsLabel.classList.remove('d-none');
 
-                    if (autoSelectMatches && resultsDiv.dataset.autoSelect === '1') {
-                        resultsDiv.querySelectorAll('.card[data-id][data-auto-select="1"]').forEach(selectResultCard);
-                    }
                     updateSelectedCount();
                 })
                 .catch(function (err) {
@@ -717,6 +722,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const selected = selectedDiv.querySelector('div[data-id="' + card.dataset.id + '"]');
             if (selected) {
                 selected.remove();
+                markRelationshipsChanged();
                 updateSelectedCount();
             } else {
                 selectResultCard(card);
@@ -738,6 +744,7 @@ document.addEventListener('DOMContentLoaded', function () {
         selectedDiv.addEventListener('click', function (e) {
             if (e.target.closest('.remove-item')) {
                 e.target.closest('[data-id]').remove();
+                markRelationshipsChanged();
                 updateSelectedCount();
             }
         });
@@ -747,8 +754,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    setupSearch('parent_search', 'parent_search_btn', 'parent_results', 'selected_parents', 'parent_id', '/admin/products/search', 'size');
-    setupSearch('color_search', 'color_search_btn', 'color_results', 'selected_colors', 'color_parent_id', '/admin/products/search', 'color');
+    setupSearch('parent_search', 'parent_search_btn', 'parent_results', 'selected_parents', 'parent_id', '/admin/products/search', 'size', 'syncSizeRelationships');
+    setupSearch('color_search', 'color_search_btn', 'color_results', 'selected_colors', 'color_parent_id', '/admin/products/search', 'color', 'syncColorRelationships');
 });
 
 // ======== Edit: Selector asistido de tamaño ========
@@ -1730,12 +1737,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Observa os valores enviados, incluindo alterações programáticas (IA e variantes),
     // sem interferir na troca de idiomas nem na sincronização dos campos.
-    function snapshot() {
-        return JSON.stringify(Array.from(new FormData(form), ([name, value]) => [
-            name, value instanceof File ? [value.name, value.size, value.size ? value.lastModified : 0] : value
+    function fieldName(name) {
+        return name.replace(/\[.*$/, '');
+    }
+    function fieldSnapshots() {
+        const ignored = new Set([
+            '_token', '_method', 'return_to', 'selective_update', 'changed_fields',
+            'sync_size_relationships', 'sync_color_relationships'
+        ]);
+        const values = {};
+        for (const [name, value] of new FormData(form)) {
+            const field = fieldName(name);
+            if (ignored.has(field)) continue;
+            const normalized = value instanceof File
+                ? [value.name, value.size, value.size ? value.lastModified : 0]
+                : value;
+            (values[field] ||= []).push(normalized);
+        }
+        return Object.fromEntries(Object.entries(values).map(([name, entries]) => [
+            name,
+            JSON.stringify(entries.map(value => JSON.stringify(value)).sort())
         ]));
     }
-    const initial = snapshot();
+    function snapshot() {
+        return JSON.stringify(fieldSnapshots());
+    }
+    let initialFields = null;
+    let initial = null;
+    function captureInitialState() {
+        if (initialFields) return;
+        initialFields = fieldSnapshots();
+        initial = JSON.stringify(initialFields);
+    }
+    // Other editor modules create their hidden inputs on DOMContentLoaded.
+    // Capture only after those initial renderers have finished.
+    window.setTimeout(function () {
+        captureInitialState();
+        updateStatus();
+    }, 0);
     let submitting = false;
     window.saxProductAiContext = () => {
         const data = new FormData(form);
@@ -1757,6 +1796,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return context;
     };
     function updateStatus() {
+        if (!initialFields) return;
         const dirty = snapshot() !== initial;
         status.textContent = dirty ? 'Alterações não salvas' : 'Sem alterações pendentes';
         savebar?.classList.toggle('has-unsaved-changes', dirty);
@@ -1771,11 +1811,31 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('change', () => queueMicrotask(updateStatus));
     form.addEventListener('sax:images-changed', () => queueMicrotask(updateStatus));
     form.addEventListener('submit', function (event) {
+        captureInitialState();
+        if (typeof tinymce !== 'undefined') tinymce.triggerSave();
+        form.querySelectorAll('input[data-changed-field]').forEach(input => input.remove());
+        const currentFields = fieldSnapshots();
+        const changed = new Set();
+        new Set([...Object.keys(initialFields), ...Object.keys(currentFields)]).forEach(function (field) {
+            if ((initialFields[field] || null) === (currentFields[field] || null)) return;
+            changed.add(field);
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'changed_fields[]';
+            input.value = field;
+            input.dataset.changedField = '1';
+            form.appendChild(input);
+        });
+        const sizeSync = document.getElementById('syncSizeRelationships');
+        const colorSync = document.getElementById('syncColorRelationships');
+        if (sizeSync) sizeSync.value = changed.has('parent_id') ? '1' : '0';
+        if (colorSync) colorSync.value = changed.has('color_parent_id') ? '1' : '0';
         submitting = true;
         // Outro listener pode impedir o envio; nesse caso, mantenha o aviso ao sair.
         queueMicrotask(() => { if (event.defaultPrevented) submitting = false; });
     });
     window.addEventListener('beforeunload', function (event) {
+        if (!initialFields) return;
         if (submitting || snapshot() === initial) return;
         event.preventDefault();
         event.returnValue = '';

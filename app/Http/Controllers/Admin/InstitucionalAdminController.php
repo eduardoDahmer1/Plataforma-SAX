@@ -62,7 +62,6 @@ class InstitucionalAdminController extends Controller
             'history_milestones.*.es.text'     => 'nullable|string|max:1500',
             'history_milestones.*.en.title'    => 'nullable|string|max:180',
             'history_milestones.*.en.text'     => 'nullable|string|max:1500',
-            'iframe_tour_360'           => 'nullable|string',
             'iframe_ponte_amizade'      => 'nullable|string',
             'iframe_centro_cde'         => 'nullable|string',
 

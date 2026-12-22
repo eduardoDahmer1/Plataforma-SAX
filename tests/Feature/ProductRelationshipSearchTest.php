@@ -120,6 +120,21 @@ class ProductRelationshipSearchTest extends TestCase
         $this->assertFalse($results->first()->auto_select);
     }
 
+    public function test_short_collection_code_does_not_mix_unrelated_product_types(): void
+    {
+        DB::table('brands')->where('id', 1)->update(['name' => 'Diesel']);
+        $current = $this->product('DIESEL BILLETERA 1DR III *T8013');
+        $sameModelSize = $this->product('DIESEL BILLETERA 1DR III #U *T8013');
+        $sameModelColor = $this->product('DIESEL BILLETERA 1DR III #U *H0500');
+        $this->product('DIESEL CARTERA 1DR #U *T8013');
+        $this->product('DIESEL CINTO B-1DR #105 *T8013');
+
+        $service = app(ProductRelationshipSearch::class);
+
+        $this->assertSame([$sameModelSize->id], $service->search($current->relationshipSearchTerm(), $current, 'size')->pluck('id')->all());
+        $this->assertSame([$sameModelColor->id], $service->search($current->relationshipSearchTerm(), $current, 'color')->pluck('id')->all());
+    }
+
     public function test_all_sizes_are_returned_beyond_previous_limit_and_exact_matches_are_preselected(): void
     {
         $current = $this->product('MODEL AB123 #0 *001');

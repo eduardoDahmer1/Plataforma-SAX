@@ -45,6 +45,19 @@ class ProductRelationshipTest extends TestCase
         $this->assertSame('001', $product->relationshipColorKey());
     }
 
+    public function test_short_collection_code_keeps_the_full_product_reference(): void
+    {
+        $wallet = new Product(['external_name' => 'DIESEL BILLETERA 1DR III *T8013']);
+        $handbag = new Product(['external_name' => 'DIESEL CARTERA 1DR #U *T8013']);
+        $belt = new Product(['external_name' => 'DIESEL CINTO B-1DR #105 *T8013']);
+
+        $this->assertSame('DIESEL BILLETERA 1DR III', $wallet->relationshipReferenceKey());
+        $this->assertSame('DIESEL CARTERA 1DR', $handbag->relationshipReferenceKey());
+        $this->assertSame('DIESEL CINTO B 1DR', $belt->relationshipReferenceKey());
+        $this->assertNotSame($wallet->relationshipReferenceKey(), $handbag->relationshipReferenceKey());
+        $this->assertNotSame($wallet->relationshipReferenceKey(), $belt->relationshipReferenceKey());
+    }
+
     /**
      * @dataProvider multiwordColorNames
      */

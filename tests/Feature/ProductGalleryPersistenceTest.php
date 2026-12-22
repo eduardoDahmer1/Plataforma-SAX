@@ -32,11 +32,10 @@ class ProductGalleryPersistenceTest extends TestCase
             foreach (['slug', 'size', 'color', 'product_role', 'highlights', 'stores', 'shipping_country_of_origin', 'shipping_hs_code', 'previous_price', 'promotion_price'] as $column) {
                 $table->text($column)->nullable();
             }
-            foreach (['color_parent_id', 'childcategory_id', 'updated_by'] as $column) {
+            foreach (['color_parent_id', 'updated_by'] as $column) {
                 $table->integer($column)->nullable();
             }
             $table->boolean('shipping_is_dangerous_goods')->default(false);
-            $table->timestamp('admin_edited_at')->nullable();
         });
         Schema::create('product_additional_categories', function (Blueprint $table) {
             $table->id();
@@ -115,6 +114,80 @@ class ProductGalleryPersistenceTest extends TestCase
         $this->assertSame(200, $response->getStatusCode(), $response->getContent());
         $this->assertGallery($id, ['products/gallery/second.webp']);
         $this->assertGallery($childId, ['products/gallery/second.webp']);
+    }
+
+    public function test_image_only_update_preserves_unedited_fields_and_relationships(): void
+    {
+        $converter = \Mockery::mock(ImageConverterService::class);
+        $converter->shouldReceive('toWebp')->twice()->andReturn(
+            'products/gallery/replacement.webp',
+            'products/photo/replacement.webp',
+        );
+        $this->app->instance(ImageConverterService::class, $converter);
+
+        $parentId = DB::table('products')->insertGetId([
+            'sku' => 'WALLET', 'price' => 100, 'stock' => 5, 'description' => 'Original',
+            'gallery' => json_encode([]), 'product_role' => 'P',
+        ]);
+        DB::table('products')->where('id', $parentId)->update(['color_parent_id' => $parentId]);
+        $childId = DB::table('products')->insertGetId([
+            'sku' => 'WALLET-CHILD', 'price' => 100, 'stock' => 5, 'parent_id' => $parentId,
+            'color_parent_id' => $parentId, 'product_role' => 'F', 'gallery' => json_encode([]),
+        ]);
+        $colorMemberId = DB::table('products')->insertGetId([
+            'sku' => 'WALLET-COLOR', 'price' => 100, 'stock' => 5,
+            'color_parent_id' => $parentId, 'product_role' => 'P',
+        ]);
+        $unrelatedId = DB::table('products')->insertGetId([
+            'sku' => 'BELT', 'price' => 100, 'stock' => 5, 'product_role' => 'P',
+        ]);
+        DB::table('products')->where('id', $unrelatedId)->update(['color_parent_id' => $unrelatedId]);
+
+        $response = app(ProductControllerAdmin::class)->update($this->request([
+            'sku' => 'WALLET', 'price' => 999, 'stock' => 999,
+            'parent_id' => [$unrelatedId],
+            'color_parent_id' => [$colorMemberId, $unrelatedId],
+            'sync_size_relationships' => 0,
+            'sync_color_relationships' => 0,
+            'selective_update' => 1,
+            'changed_fields' => ['gallery'],
+        ], true), $parentId);
+
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
+        $this->assertDatabaseHas('products', [
+            'id' => $parentId, 'price' => 100, 'stock' => 5,
+            'color_parent_id' => $parentId, 'product_role' => 'P',
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $childId, 'parent_id' => $parentId,
+            'color_parent_id' => $parentId, 'product_role' => 'F',
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $colorMemberId, 'color_parent_id' => $parentId, 'product_role' => 'P',
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $unrelatedId, 'parent_id' => null,
+            'color_parent_id' => $unrelatedId, 'product_role' => 'P',
+        ]);
+        $this->assertGallery($parentId, ['products/gallery/replacement.webp']);
+        $this->assertGallery($childId, ['products/gallery/replacement.webp']);
+
+        $photoRequest = Request::create('/admin/products', 'POST', [
+            'sku' => 'WALLET', 'price' => 999, 'stock' => 999,
+            'parent_id' => [$unrelatedId],
+            'color_parent_id' => [$colorMemberId, $unrelatedId],
+            'sync_size_relationships' => 0,
+            'sync_color_relationships' => 0,
+            'selective_update' => 1,
+            'changed_fields' => ['photo'],
+        ], [], ['photo' => UploadedFile::fake()->image('replacement.jpg')]);
+        $photoRequest->headers->set('Accept', 'application/json');
+        $response = app(ProductControllerAdmin::class)->update($photoRequest, $parentId);
+
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
+        $this->assertDatabaseHas('products', ['id' => $parentId, 'photo' => 'products/photo/replacement.webp', 'price' => 100, 'stock' => 5]);
+        $this->assertDatabaseHas('products', ['id' => $childId, 'photo' => 'products/photo/replacement.webp', 'parent_id' => $parentId]);
+        $this->assertDatabaseHas('products', ['id' => $unrelatedId, 'photo' => null, 'parent_id' => null, 'color_parent_id' => $unrelatedId]);
     }
 
     public function test_single_and_multiple_deletion_support_both_formats(): void

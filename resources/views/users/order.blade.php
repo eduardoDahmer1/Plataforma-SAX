@@ -669,7 +669,7 @@
                                         {{ __('messages.recolha_na_loja') }}:
                                         {{ match ((int) $order->store) {
                                             1 => 'SAX Ciudad del Este',
-                                            2 => 'SAX Assunção',
+                                            2 => __('messages.email_order_store_asuncion'),
                                             3 => 'SAX Pedro Juan Caballero',
                                             default => 'Unidade SAX selecionada',
                                         } }}</span>

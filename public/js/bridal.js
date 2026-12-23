@@ -32,23 +32,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Products Carousel — múltiples instancias
-    document.querySelectorAll('[data-products-swiper]').forEach(function (el) {
-    var section = el.closest('.bridal-products-section');
-     new Swiper(el, {
-        slidesPerView: 2,
-        spaceBetween: 10,
-        loop: true,
-        autoplay: { delay: 5000, disableOnInteraction: false },
-        breakpoints: {
-            768:  { slidesPerView: 3, spaceBetween: 15 },
-            1024: { slidesPerView: 4, spaceBetween: 20 },
-            1400: { slidesPerView: 5, spaceBetween: 20 },
-        },
-        });
-    });
-
-
     // --- Swiper: Promo Carousel ---
     if (document.querySelector('.promoSwiper')) {
         new Swiper('.promoSwiper', {

@@ -23,7 +23,7 @@
                     @endif
                 </div>
 
-                <p class="footer-descricao">{{ __('messages.cafe_footer_description') }}</p>
+                <p class="footer-descricao">{{ __($isAsuncion ? 'messages.cafe_bistro_asuncion' : 'messages.cafe_footer_description') }}</p>
 
                 <div class="footer-social">
                     @if($cafeBistro->instagram_url)
@@ -88,7 +88,7 @@
 
                 <address class="footer-endereco">
                     <i class="bi bi-geo-alt me-2"></i>
-                    {{ $t?->cafe_direccion ?? $cafeBistro->direccion ?? __('messages.cafe_address_fallback') }}
+                    {{ $locationLabel }}
                 </address>
 
                 <p class="footer-telefone">

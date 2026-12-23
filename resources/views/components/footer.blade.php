@@ -70,6 +70,7 @@
                     <ul>
                         @if ($storeControls->navigationVisible('footer', 'contact'))
                             <li><a href="{{ route('contact.form') }}">{{ __('messages.ajuda') }}</a></li>
+                            <li><a href="{{ route('contact.form') }}#sucursales">{{ __('messages.nossas_unidades') }}</a></li>
                             <li><a href="{{ route('policies.index') }}">Políticas e Termos</a></li>
                             <li><a href="{{ route('contact.form') }}">{{ __('messages.contato') }}</a></li>
                         @endif
@@ -117,6 +118,7 @@
                     <h6 class="footer-title">{{ __('messages.atendimento') }}</h6>
                     <ul class="footer-links">
                         <li><a href="{{ route('contact.form') }}">{{ __('messages.ajuda') }}</a></li>
+                        @if ($storeControls->navigationVisible('footer', 'contact'))<li><a href="{{ route('contact.form') }}#sucursales">{{ __('messages.nossas_unidades') }}</a></li>@endif
                         @if ($storeControls->navigationVisible('footer', 'guide'))<li><a href="{{ route('contact.guide') }}">{{ __($isOtica ? 'messages.contact_guide_nav_optical' : 'messages.contact_guide_nav_general') }}</a></li>@endif
                         <li><a href="{{ route('policies.index') }}">Políticas e Termos</a></li>
                     </ul>

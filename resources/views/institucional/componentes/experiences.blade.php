@@ -44,7 +44,7 @@
         [
             'key' => 'cafe_asuncion',
             'title' => __('messages.cafe_bistro_asuncion'),
-            'tag' => 'Shopping Dubai',
+            'tag' => 'Asunción',
             'text' => $copy('inst_asuncion', 'Uma experiência gastronômica acolhedora no coração de Assunção.'),
             'route' => route('cafe_bistro.show', 'asuncion'),
             'icon' => 'fa-mug-hot',

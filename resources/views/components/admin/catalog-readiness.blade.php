@@ -51,7 +51,6 @@
                     var(--readiness-color) max(calc(var(--readiness) * 1%), 2%),
                     #e6ebf1 0
                 );
-                animation: catalog-readiness-spin 2.8s linear infinite;
             }
             .catalog-readiness__ring::after {
                 position: absolute;
@@ -62,7 +61,6 @@
                 box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .04);
             }
             .catalog-readiness--large .catalog-readiness__ring::after { inset: 7px; }
-            .catalog-readiness--complete .catalog-readiness__ring { animation: none; }
             .catalog-readiness__value {
                 position: relative;
                 z-index: 1;
@@ -71,10 +69,6 @@
                 line-height: 1;
             }
             .catalog-readiness--large .catalog-readiness__value { font-size: .9rem; }
-            @keyframes catalog-readiness-spin { to { transform: rotate(360deg); } }
-            @media (prefers-reduced-motion: reduce) {
-                .catalog-readiness__ring { animation: none; }
-            }
         </style>
     @endpush
 @endonce

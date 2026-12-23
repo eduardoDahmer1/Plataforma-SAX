@@ -236,13 +236,13 @@
                 </div>
             </div>
 
-            <div class="contact-locations">
+            <div class="contact-locations" id="sucursales">
                 <div class="text-center mb-4">
                     <h2 class="map-section-title">{{ __('messages.nossas_unidades') }}</h2>
                 </div>
 
                 <div class="row g-4">
-                    <div class="col-lg-4">
+                    <div class="col-md-6">
                         <article class="map-card h-100">
                             <h6 class="map-title">{{ __('messages.sax_cde') }}</h6>
                             <p class="map-address">{{ __('messages.sax_cde_endereco') }}</p>
@@ -252,17 +252,7 @@
                         </article>
                     </div>
 
-                    <div class="col-lg-4">
-                        <article class="map-card h-100">
-                            <h6 class="map-title">{{ __('messages.sax_asuncion') }}</h6>
-                            <p class="map-address">{{ __('messages.sax_asuncion_endereco') }}</p>
-                            <div class="map-wrapper">
-                                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28864.905476014617!2d-57.634103725683595!3d-25.266777699999995!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x945da76681b0d661%3A0x2e9754f73b54e3a5!2sSAX%20Department%20Store%20-%20Asunci%C3%B3n!5e0!3m2!1spt-BR!2spy!4v1770210083150!5m2!1spt-BR!2spy" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                            </div>
-                        </article>
-                    </div>
-
-                    <div class="col-lg-4">
+                    <div class="col-md-6">
                         <article class="map-card h-100">
                             <h6 class="map-title">{{ __('messages.sax_pjc') }}</h6>
                             <p class="map-address">{{ __('messages.sax_pjc_endereco') }}</p>
@@ -271,6 +261,22 @@
                             </div>
                         </article>
                     </div>
+
+                    @php
+                        $asuncionCity = __('messages.sax_asuncion_endereco');
+                        // Durante la actualización manual puede seguir en caché la dirección anterior.
+                        if (Str::contains($asuncionCity, ['Paseo', 'messages.'], true)) {
+                            $asuncionCity = 'Asunción';
+                        }
+                    @endphp
+                    @foreach (['SAX Distrito Perseverancia', 'SAX Shopping del Sol'] as $branch)
+                        <div class="col-md-6">
+                            <article class="map-card h-100">
+                                <h6 class="map-title">{{ $branch }}</h6>
+                                <p class="map-address">{{ $asuncionCity }}</p>
+                            </article>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>

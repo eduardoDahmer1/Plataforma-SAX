@@ -196,13 +196,13 @@
         <div id="shipping_store" class="mt-4" style="{{ $selectedShipping === 3 ? '' : 'display:none;' }}">
             <label class="sax-label">{{ __('messages.escolha_loja_retirada') }}</label>
             <select name="store" id="storeSelect" class="sax-form-control mb-3">
-                <option value="1" {{ (string) $selectedStore === '1' ? 'selected' : '' }}>SAX Ciudad del Este</option>
-                <option value="2" {{ (string) $selectedStore === '2' ? 'selected' : '' }}>SAX Assunção</option>
-                <option value="3" {{ (string) $selectedStore === '3' ? 'selected' : '' }}>SAX Pedro Juan</option>
+                <option value="1" {{ (string) $selectedStore === '1' ? 'selected' : '' }}>{{ __('messages.email_order_store_ciudad_del_este') }}</option>
+                <option value="2" {{ (string) $selectedStore === '2' ? 'selected' : '' }}>{{ __('messages.email_order_store_asuncion') }}</option>
+                <option value="3" {{ (string) $selectedStore === '3' ? 'selected' : '' }}>{{ __('messages.email_order_store_pedro_juan_caballero') }}</option>
             </select>
             <div id="storeMaps" class="sax-map-container rounded overflow-hidden">
                 <div class="store-map" id="map-1"><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3258.616280422656!2d-54.60985242460801!3d-25.508774677511763!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94f69aaaec5ef03d%3A0xff12a8b090a63ebd!2sSAX%20Department%20Store!5e1!3m2!1spt-BR!2spy!4v1776287352177!5m2!1spt-BR!2spy" width="100%" height="250" class="sax-map-frame" allowfullscreen=""></iframe></div>
-                <div class="store-map" id="map-2" style="display:none;"><iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d104484.94404298229!2d-57.59599500000001!3d-25.266778!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x945da76681b0d661%3A0x2e9754f73b54e3a5!2sSAX%20Department%20Store%20-%20Asunci%C3%B3n!5e1!3m2!1spt-BR!2spy!4v1776287413217!5m2!1spt-BR!2spy" width="100%" height="250" class="sax-map-frame" allowfullscreen=""></iframe></div>
+                <div class="store-map" id="map-2" style="display:none;"><p class="m-3">{{ __('messages.email_order_store_asuncion') }}</p></div>
                 <div class="store-map" id="map-3" style="display:none;"><iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d213394.1864020946!2d-55.713620000000006!3d-22.560248!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94626f0079a38969%3A0xc5b346bd463b3b48!2sSAX%20Department%20Store%20-%20Pedro%20Juan%20Caballero!5e1!3m2!1spt-BR!2spy!4v1776287454037!5m2!1spt-BR!2spy" width="100%" height="250" class="sax-map-frame" allowfullscreen=""></iframe></div>
             </div>
         </div>

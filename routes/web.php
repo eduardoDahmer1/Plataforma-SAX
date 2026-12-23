@@ -392,6 +392,9 @@ Route::prefix('admin')->middleware(['auth', 'admin', 'admin.audit'])->name('admi
     Route::delete('products/ai-batches/{batch}', [ProductAiBatchController::class, 'destroy'])->whereNumber('batch')->name('products.ai-batches.destroy');
     Route::patch('products/ai-batches/{batch}/name', [ProductAiBatchController::class, 'rename'])->whereNumber('batch')->name('products.ai-batches.rename');
     Route::post('products/ai-batches/{batch}/products', [ProductAiBatchController::class, 'addProducts'])->whereNumber('batch')->name('products.ai-batches.products.add');
+    Route::post('products/ai-batches/{batch}/items/review', [ProductAiBatchController::class, 'reviewItems'])->whereNumber('batch')->name('products.ai-batches.items.review');
+    Route::delete('products/ai-batches/{batch}/items/bulk', [ProductAiBatchController::class, 'bulkDestroyItems'])->whereNumber('batch')->name('products.ai-batches.items.bulk-destroy');
+    Route::delete('products/ai-batches/{batch}/items/{item}', [ProductAiBatchController::class, 'destroyItem'])->whereNumber(['batch', 'item'])->name('products.ai-batches.items.destroy');
     Route::post('products/ai-batches/{batch}/dispatch', [ProductAiBatchController::class, 'dispatch'])->whereNumber('batch')->name('products.ai-batches.dispatch');
     Route::get('products/ai-batches/{batch}/status', [ProductAiBatchController::class, 'status'])->whereNumber('batch')->name('products.ai-batches.status');
     Route::post('products/{product}/generate-description', [ProductControllerAdmin::class, 'generateDescriptionWithAi'])

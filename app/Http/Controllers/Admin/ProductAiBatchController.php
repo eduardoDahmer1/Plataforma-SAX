@@ -424,8 +424,14 @@ class ProductAiBatchController extends Controller
 
     public function destroy(ProductAiBatch $batch)
     {
-        $name = $batch->display_name;
-        $batch->delete();
+        $name = DB::transaction(function () use ($batch): string {
+            $lockedBatch = ProductAiBatch::lockForUpdate()->findOrFail($batch->id);
+            $this->ensureBatchHasNoActiveItems($lockedBatch);
+            $name = $lockedBatch->display_name;
+            $lockedBatch->delete();
+
+            return $name;
+        });
 
         return redirect()->route('admin.products.ai-batches.index')
             ->with('success', "Se eliminó el lote «{$name}».");
@@ -443,6 +449,14 @@ class ProductAiBatchController extends Controller
         $ids = collect($validated['batch_ids'])->map(fn ($id) => (int) $id)->unique()->values();
         $deleted = DB::transaction(function () use ($ids) {
             $batches = ProductAiBatch::whereIn('id', $ids)->lockForUpdate()->get();
+            $activeBatch = $batches->first(fn (ProductAiBatch $batch) => $batch->items()
+                ->whereIn('status', $this->activeItemStatuses())
+                ->exists());
+            if ($activeBatch) {
+                throw ValidationException::withMessages([
+                    'batch_ids' => "El lote «{$activeBatch->display_name}» todavía tiene productos en proceso. Esperá a que terminen antes de eliminarlo.",
+                ]);
+            }
             $batches->each->delete();
 
             return $batches->count();
@@ -450,6 +464,79 @@ class ProductAiBatchController extends Controller
 
         return redirect()->route('admin.products.ai-batches.index')
             ->with('success', $deleted === 1 ? 'Se eliminó 1 lote.' : "Se eliminaron {$deleted} lotes.");
+    }
+
+    public function reviewItems(Request $request, ProductAiBatch $batch)
+    {
+        app(\App\Services\ProductAiSettingsService::class)->ensureAvailable();
+        $itemIds = $this->validatedItemIds($request);
+
+        $items = DB::transaction(function () use ($batch, $itemIds) {
+            $lockedBatch = ProductAiBatch::lockForUpdate()->findOrFail($batch->id);
+            $items = $lockedBatch->items()->with('product:id')->whereIn('id', $itemIds)->lockForUpdate()->get();
+            $this->ensureAllRequestedItemsWereFound($items, $itemIds);
+
+            $invalid = $items->first(fn (ProductAiBatchItem $item) => ! $item->product
+                || in_array($item->status, [
+                    ProductAiBatchItem::STATUS_MISSING,
+                    ProductAiBatchItem::STATUS_SKIPPED,
+                ], true));
+            if ($invalid) {
+                throw ValidationException::withMessages([
+                    'item_ids' => 'La selección incluye un producto inexistente u omitido que no se puede revisar con IA.',
+                ]);
+            }
+
+            if ($items->contains(fn (ProductAiBatchItem $item) => in_array($item->status, $this->activeItemStatuses(), true))) {
+                throw ValidationException::withMessages([
+                    'item_ids' => 'Uno de los productos seleccionados ya está en cola o en proceso.',
+                ]);
+            }
+
+            $lockedBatch->items()->whereIn('id', $itemIds)->update([
+                'status' => ProductAiBatchItem::STATUS_QUEUED,
+                'message' => null,
+                'started_at' => null,
+                'finished_at' => null,
+            ]);
+            $lockedBatch->update([
+                'status' => ProductAiBatch::STATUS_QUEUED,
+                'started_at' => now(),
+                'completed_at' => null,
+            ]);
+
+            return $items;
+        });
+
+        foreach ($items as $item) {
+            GenerateProductAiPreparation::dispatch((int) $item->id, (int) $item->product_id);
+        }
+
+        $count = $items->count();
+
+        return redirect()->route('admin.products.ai-batches.show', $batch)
+            ->with('success', $count === 1
+                ? 'Se envió 1 producto para una nueva revisión con IA.'
+                : "Se enviaron {$count} productos para una nueva revisión con IA.");
+    }
+
+    public function destroyItem(ProductAiBatch $batch, ProductAiBatchItem $item)
+    {
+        $deleted = $this->deleteBatchItems($batch, collect([$item->id]));
+
+        return redirect()->route('admin.products.ai-batches.show', $batch)
+            ->with('success', $deleted === 1 ? 'Se eliminó 1 producto del lote.' : 'No se eliminó ningún producto.');
+    }
+
+    public function bulkDestroyItems(Request $request, ProductAiBatch $batch)
+    {
+        $itemIds = $this->validatedItemIds($request);
+        $deleted = $this->deleteBatchItems($batch, $itemIds);
+
+        return redirect()->route('admin.products.ai-batches.show', $batch)
+            ->with('success', $deleted === 1
+                ? 'Se eliminó 1 producto del lote.'
+                : "Se eliminaron {$deleted} productos del lote.");
     }
 
     public function addProducts(Request $request, ProductAiBatch $batch, ProductAiBatchDraftBuilder $draftBuilder)
@@ -569,6 +656,82 @@ class ProductAiBatchController extends Controller
                 'readiness' => $readiness->product($item->product),
             ])->values(),
         ]);
+    }
+
+    private function validatedItemIds(Request $request): \Illuminate\Support\Collection
+    {
+        $validated = $request->validate([
+            'item_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'item_ids.*' => ['integer', 'distinct'],
+        ], [
+            'item_ids.required' => 'Seleccioná al menos un producto.',
+        ]);
+
+        return collect($validated['item_ids'])->map(fn ($id) => (int) $id)->unique()->values();
+    }
+
+    private function deleteBatchItems(ProductAiBatch $batch, \Illuminate\Support\Collection $itemIds): int
+    {
+        return DB::transaction(function () use ($batch, $itemIds): int {
+            $lockedBatch = ProductAiBatch::lockForUpdate()->findOrFail($batch->id);
+            $items = $lockedBatch->items()->whereIn('id', $itemIds)->lockForUpdate()->get();
+            $this->ensureAllRequestedItemsWereFound($items, $itemIds);
+
+            if ($items->contains(fn (ProductAiBatchItem $item) => in_array($item->status, $this->activeItemStatuses(), true))) {
+                throw ValidationException::withMessages([
+                    'item_ids' => 'No se pueden eliminar productos que están en cola o en proceso.',
+                ]);
+            }
+
+            $deleted = $lockedBatch->items()->whereIn('id', $itemIds)->delete();
+            $this->refreshBatchItemCounts($lockedBatch);
+
+            return $deleted;
+        });
+    }
+
+    private function ensureAllRequestedItemsWereFound(
+        \Illuminate\Support\Collection $items,
+        \Illuminate\Support\Collection $itemIds,
+    ): void {
+        if ($items->count() !== $itemIds->count()) {
+            throw ValidationException::withMessages([
+                'item_ids' => 'Uno o más productos seleccionados no pertenecen a este lote.',
+            ]);
+        }
+    }
+
+    private function refreshBatchItemCounts(ProductAiBatch $batch): void
+    {
+        $items = $batch->items()->get(['status', 'submitted_sku', 'source_skus']);
+        $inputCount = $items
+            ->flatMap(fn (ProductAiBatchItem $item) => $item->source_skus ?: [$item->submitted_sku])
+            ->filter()
+            ->unique(fn ($sku) => mb_strtolower((string) $sku))
+            ->count();
+        $eligibleCount = $items->reject(fn (ProductAiBatchItem $item) => in_array($item->status, [
+            ProductAiBatchItem::STATUS_MISSING,
+            ProductAiBatchItem::STATUS_SKIPPED,
+        ], true))->count();
+
+        $batch->update([
+            'input_count' => $inputCount,
+            'eligible_count' => $eligibleCount,
+        ]);
+    }
+
+    private function ensureBatchHasNoActiveItems(ProductAiBatch $batch): void
+    {
+        if ($batch->items()->whereIn('status', $this->activeItemStatuses())->exists()) {
+            throw ValidationException::withMessages([
+                'batch' => 'Este lote todavía tiene productos en cola o en proceso. Esperá a que terminen antes de eliminarlo.',
+            ]);
+        }
+    }
+
+    private function activeItemStatuses(): array
+    {
+        return [ProductAiBatchItem::STATUS_QUEUED, ProductAiBatchItem::STATUS_PROCESSING];
     }
 
     private function validateTaxonomyFilters(array $filters): void

@@ -43,6 +43,20 @@
         background: #eaf7ef;
         color: #155f37;
     }
+    .ai-batch-management-toolbar {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: #f8f9fa;
+    }
+    .ai-batch-management-toolbar__count {
+        min-width: 92px;
+        color: #6c757d;
+        font-size: .72rem;
+        font-weight: 700;
+    }
+    .ai-batch-item-actions { min-width: 215px; }
+    .ai-batch-manage-cell { width: 42px; text-align: center; }
 </style>
 <x-admin.card>
     <x-admin.page-header
@@ -52,9 +66,17 @@
         <x-slot:actions>
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <button type="button" class="btn" id="waStart"><i class="fa-brands fa-whatsapp me-2" aria-hidden="true"></i>Preparar consulta a sector por WhatsApp</button>
-            <a href="{{ route('admin.products.ai-batches.index') }}" class="btn btn-outline-dark btn-sax-lg px-4">
-                <i class="fa fa-arrow-left me-2"></i> Nuevo lote
-            </a>
+                <form method="POST" action="{{ route('admin.products.ai-batches.destroy', $batch) }}"
+                      onsubmit="return confirm('¿Eliminar este lote completo? Los productos seguirán existiendo en el catálogo.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sax-lg px-4">
+                        <i class="fa fa-trash me-2"></i> Eliminar lote
+                    </button>
+                </form>
+                <a href="{{ route('admin.products.ai-batches.index') }}" class="btn btn-outline-dark btn-sax-lg px-4">
+                    <i class="fa fa-arrow-left me-2"></i> Nuevo lote
+                </a>
             </div>
         </x-slot:actions>
     </x-admin.page-header>
@@ -64,6 +86,7 @@
     @error('ai')<div class="alert alert-danger">{{ $message }}</div>@enderror
     @error('batch')<div class="alert alert-danger">{{ $message }}</div>@enderror
     @error('skus')<div class="alert alert-danger">{{ $message }}</div>@enderror
+    @error('item_ids')<div class="alert alert-danger">{{ $message }}</div>@enderror
 
     <div id="aiBatchProgress" data-status-url="{{ route('admin.products.ai-batches.status', $batch) }}" data-batch-status="{{ $batch->status }}">
         <div class="row g-3 mb-4">
@@ -115,6 +138,33 @@
         @endif
 
         <div id="waConsultation" class="card border-0 shadow-sm">
+            @if($batch->items->isNotEmpty())
+                <div class="ai-batch-management-toolbar p-3 border-bottom">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <label class="form-check d-inline-flex align-items-center gap-2 mb-0 me-2">
+                            <input type="checkbox" class="form-check-input mt-0" id="aiBatchManageSelectAll">
+                            <span class="form-check-label fw-bold">Seleccionar disponibles</span>
+                        </label>
+                        <span id="aiBatchManageCount" class="ai-batch-management-toolbar__count" aria-live="polite">0 seleccionados</span>
+                        <form id="aiBatchReviewSelectedForm" method="POST" action="{{ route('admin.products.ai-batches.items.review', $batch) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-primary" id="aiBatchReviewSelected" disabled>
+                                <i class="fa fa-rotate me-1"></i> Revisar seleccionados
+                            </button>
+                        </form>
+                        <form id="aiBatchDeleteSelectedForm" method="POST" action="{{ route('admin.products.ai-batches.items.bulk-destroy', $batch) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger" id="aiBatchDeleteSelected" disabled>
+                                <i class="fa fa-trash me-1"></i> Eliminar seleccionados
+                            </button>
+                        </form>
+                    </div>
+                    <div id="aiBatchManageHelp" class="small text-muted mt-2">
+                        La revisión vuelve a completar con IA solamente los productos marcados. Eliminar del lote no elimina el producto del catálogo.
+                    </div>
+                </div>
+            @endif
                 <div id="waSelectionActions" class="p-3 border-bottom" hidden style="display:none !important">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <label class="me-2"><input type="checkbox" id="waSelectAll"> Seleccionar todos</label>
@@ -143,11 +193,13 @@
                 </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
-                    <thead><tr><th class="wa-select-cell" hidden scope="col"><span class="visually-hidden">Seleccionar</span></th><th>Producto</th><th>Códigos recibidos</th><th>Estado</th><th>Detalle y fuentes</th><th></th></tr></thead>
+                    <thead><tr><th class="ai-batch-manage-cell" scope="col"><span class="visually-hidden">Gestionar</span></th><th class="wa-select-cell" hidden scope="col"><span class="visually-hidden">Seleccionar para WhatsApp</span></th><th>Producto</th><th>Códigos recibidos</th><th>Estado</th><th>Detalle y fuentes</th><th>Acciones</th></tr></thead>
                     <tbody>
                     @foreach($batch->items as $item)
                         @php
                             $itemReadiness = $item->catalog_readiness;
+                            $itemIsActive = in_array($item->status, ['queued', 'processing'], true);
+                            $itemIsReviewable = (bool) $item->product && !in_array($item->status, ['missing', 'skipped'], true);
                             $statusPresentation = [
                                 'ready' => ['Listo', 'secondary'], 'queued' => ['En cola', 'primary'],
                                 'processing' => ['Procesando', 'primary'],
@@ -174,7 +226,15 @@
                                 ];
                             })->values();
                         @endphp
-                        <tr data-batch-item="{{ $item->id }}">
+                        <tr data-batch-item="{{ $item->id }}" data-item-status="{{ $item->status }}">
+                            <td class="ai-batch-manage-cell">
+                                <input type="checkbox"
+                                       class="form-check-input ai-batch-manage-checkbox"
+                                       value="{{ $item->id }}"
+                                       data-reviewable="{{ $itemIsReviewable ? '1' : '0' }}"
+                                       aria-label="Seleccionar {{ $item->product?->name ?: $item->submitted_sku }} para gestionar"
+                                       @disabled($itemIsActive)>
+                            </td>
                             <td class="wa-select-cell" hidden><input type="checkbox" class="wa-item" aria-label="Seleccionar {{ $item->product?->name ?: $item->submitted_sku }}" data-variants="{{ $consultationVariants->toJson() }}"></td>
                             <td><strong>{{ $item->product?->name ?: $item->product?->external_name ?: 'Sin producto' }}</strong><small class="d-block text-muted">{{ $item->product?->sku ?: $item->submitted_sku }}@if($item->product?->brand) · {{ $item->product->brand->name }}@endif</small></td>
                             <td class="small">{{ implode(', ', $item->source_skus ?: [$item->submitted_sku]) }}</td>
@@ -185,7 +245,32 @@
                                     @include('admin.products.ai-batches.sources', ['sources' => $item->product?->aiPreparation?->sources ?: []])
                                 </div>
                             </td>
-                            <td>@if($item->product)<a href="{{ route('admin.products.edit', $item->product_id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark">Abrir</a>@endif</td>
+                            <td>
+                                <div class="ai-batch-item-actions d-flex flex-wrap justify-content-end gap-1">
+                                    @if($item->product)
+                                        <a href="{{ route('admin.products.edit', $item->product_id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark">Abrir</a>
+                                    @endif
+                                    @if($itemIsReviewable)
+                                        <form method="POST" action="{{ route('admin.products.ai-batches.items.review', $batch) }}">
+                                            @csrf
+                                            <input type="hidden" name="item_ids[]" value="{{ $item->id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" data-item-review-button @disabled($itemIsActive)
+                                                    onclick="return confirm('¿Volver a revisar este producto con IA?');">
+                                                <i class="fa fa-rotate me-1"></i> Revisar
+                                            </button>
+                                        </form>
+                                    @endif
+                                    <form method="POST" action="{{ route('admin.products.ai-batches.items.destroy', [$batch, $item]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-item-delete-button @disabled($itemIsActive)
+                                                title="Eliminar del lote" aria-label="Eliminar {{ $item->product?->name ?: $item->submitted_sku }} del lote"
+                                                onclick="return confirm('¿Eliminar este producto del lote? El producto seguirá existiendo en el catálogo.');">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @endforeach
                     </tbody>
@@ -234,6 +319,7 @@
         <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="waCopy">Copiar mensaje</button><button type="button" class="btn btn-success" id="waOpen">Abrir WhatsApp</button></div>
     </div></div>
 </div>
+<script src="{{ asset('js/ai-batch-management.js') }}?v={{ filemtime(public_path('js/ai-batch-management.js')) }}" defer></script>
 <script src="{{ asset('js/ai-batch-whatsapp.js') }}?v={{ filemtime(public_path('js/ai-batch-whatsapp.js')) }}" defer></script>
 
 @if($batch->status === 'draft')
@@ -292,6 +378,17 @@ document.addEventListener('DOMContentLoaded', function () {
                     : labels[item.status];
                 badge.className = 'badge text-bg-' + presentation[1] + ' item-status';
                 badge.textContent = presentation[0];
+                row.dataset.itemStatus = item.status;
+                const isActive = item.status === 'queued' || item.status === 'processing';
+                const managementCheckbox = row.querySelector('.ai-batch-manage-checkbox');
+                if (managementCheckbox) {
+                    managementCheckbox.disabled = isActive;
+                    if (isActive) managementCheckbox.checked = false;
+                }
+                const reviewButton = row.querySelector('[data-item-review-button]');
+                const deleteButton = row.querySelector('[data-item-delete-button]');
+                if (reviewButton) reviewButton.disabled = isActive;
+                if (deleteButton) deleteButton.disabled = isActive;
                 row.querySelector('.item-message').textContent = item.message || '';
                 const sourcesRoot = row.querySelector('.item-sources');
                 sourcesRoot.replaceChildren();
@@ -317,6 +414,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     sourcesRoot.append(heading, list);
                 }
             });
+            if (window.saxAiBatchManagementSync) window.saxAiBatchManagementSync();
             if (data.status !== 'completed') window.setTimeout(refreshBatch, 4000);
         } catch (error) {
             window.setTimeout(refreshBatch, 8000);

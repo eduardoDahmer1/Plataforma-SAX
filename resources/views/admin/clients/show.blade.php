@@ -14,6 +14,7 @@
         'Telefone' => $phoneDisplay,
         'E-mail' => $client->email,
         'Documento' => $client->document,
+        'Data de nascimento' => $client->birth_date?->format('d/m/Y'),
         'Endereço' => $address,
         'Cidade' => $client->city,
         'Estado' => $client->state,
@@ -93,7 +94,16 @@
                     @foreach($profileFields as $label => $value)
                         <div class="col-md-6"><label class="d-block text-muted text-uppercase fw-bold mb-1" style="font-size:.7rem;">{{ $label }}</label><div class="fw-semibold text-dark text-break">{{ filled($value) ? $value : 'Não informado' }}</div></div>
                     @endforeach
-                </div></div>
+                </div>
+                @if(auth()->user()->isMasterAdmin())
+                    <form action="{{ route('admin.clients.birth-date.update', $client) }}" method="POST" class="border-top mt-4 pt-3">
+                        @csrf @method('PUT')
+                        <label for="client-birth-date" class="form-label fw-bold">Editar data de nascimento</label>
+                        <div class="input-group"><input id="client-birth-date" type="date" name="birth_date" class="form-control" value="{{ old('birth_date', $client->birth_date?->format('Y-m-d')) }}" max="{{ now()->toDateString() }}"><button class="btn btn-dark" type="submit">Salvar</button></div>
+                        @error('birth_date') <small class="text-danger">{{ $message }}</small> @enderror
+                    </form>
+                @endif
+                </div>
             </div>
         </div>
     </div>

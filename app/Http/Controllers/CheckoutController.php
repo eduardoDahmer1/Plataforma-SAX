@@ -124,6 +124,7 @@ class CheckoutController extends Controller
         }
 
         $request->validate([
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'name' => 'required|string|max:255',
             'document' => $documentRules,
             'document_type' => ['required', 'string', 'in:'.implode(',', CustomerDocument::types())],
@@ -358,6 +359,7 @@ class CheckoutController extends Controller
                 'payment_method' => $paymentMethod,
                 'cupon_id' => $cupon->id ?? null,
                 'discount' => $desconto,
+                'birth_date' => $request->has('birth_date') ? $request->input('birth_date') : $user->birth_date,
                 'name' => $firstName,
                 'surname' => $lastName,
                 'document' => $request->input('document'),
@@ -375,6 +377,10 @@ class CheckoutController extends Controller
                 'terms_version' => hash('sha256', Policy::where('is_active', true)->orderBy('id')->get(['id', 'updated_at'])->toJson()),
                 'rendix_terms_accepted_at' => $paymentMethod === RendixPixService::PROVIDER ? now() : null,
             ]);
+
+            if ($request->has('birth_date')) {
+                $user->update(['birth_date' => $request->input('birth_date')]);
+            }
 
             switch ($request->shipping) {
                 case '1':
@@ -811,6 +817,7 @@ class CheckoutController extends Controller
                 'payment_method' => 'whatsapp',
                 'cupon_id' => $cupon->id ?? null,
                 'discount' => $desconto,
+                'birth_date' => $user->birth_date,
                 'name' => $user->name,
                 'document' => $user->document ?? '',
                 'email' => $user->email,

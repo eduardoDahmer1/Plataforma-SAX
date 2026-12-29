@@ -78,6 +78,7 @@ class UserController extends Controller
 
         // 1. Validação (Aumentei o max de country para 100 conforme sua nova migration)
         $request->validate([
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
             'country' => ['nullable', 'string', 'max:100', function (string $attribute, mixed $value, \Closure $fail): void {
@@ -102,7 +103,7 @@ class UserController extends Controller
         ]);
 
         // 2. Coleta os dados básicos
-        $data = $request->only(['name', 'email', 'country', 'address', 'number', 'district', 'complement', 'city', 'state', 'document', 'document_type', 'additional_info']);
+        $data = $request->only(['birth_date', 'name', 'email', 'country', 'address', 'number', 'district', 'complement', 'city', 'state', 'document', 'document_type', 'additional_info']);
 
         // 3. Sincroniza o CEP / Postal Code
         if ($request->filled('postal_code')) {

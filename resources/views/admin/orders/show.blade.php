@@ -593,6 +593,7 @@
                     </div>
 
                     <div class="x-small border-top pt-3 mt-2 text-secondary">
+                        <p class="mb-1">Data de nascimento: <span class="text-dark fw-bold">{{ $order->birth_date?->format('d/m/Y') ?? 'Não informado' }}</span></p>
                         <p class="mb-1">Documento: <span class="text-dark fw-bold">{{ $order->document ?? '-' }}</span></p>
 
                         @if($order->user && $order->user->country)

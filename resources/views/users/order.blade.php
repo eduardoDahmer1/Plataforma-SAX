@@ -659,6 +659,7 @@
                             <p class="m-0 fw-bold text-dark">{{ $order->name }} {{ $order->surname }}</p>
                             <p class="text-muted small m-0"><i class="far fa-envelope me-1"></i> {{ $order->email }}</p>
                             <p class="text-muted small m-0"><i class="fas fa-phone-alt me-1"></i> {{ $order->phone }}</p>
+                            <p class="text-muted small m-0"><x-birth-date-label />: {{ $order->birth_date?->format('d/m/Y') ?? '—' }}</p>
                             <p class="text-muted small m-0">Doc: {{ $order->document }}</p>
                         </div>
                         <div class="p-3 bg-light rounded-3">

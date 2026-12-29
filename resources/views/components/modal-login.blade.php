@@ -85,6 +85,11 @@
               @enderror
             </div>
 
+            <div class="sax-auth-field">
+              <label for="register_birth_date"><x-birth-date-label /></label>
+              <input id="register_birth_date" type="date" name="birth_date" value="{{ old('birth_date') }}" max="{{ now()->toDateString() }}" autocomplete="bday" class="form-control">
+              @error('birth_date') <div class="sax-auth-field-error">{{ $message }}</div> @enderror
+            </div>
             <div class="sax-auth-section-label">{{ __('messages.dados_para_compra') }}</div>
             @php
               $modalDocumentType = old('document_type', old('phone_country', '595') === '55' ? 'cpf' : 'ci_py');

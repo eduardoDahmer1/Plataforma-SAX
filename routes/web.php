@@ -469,6 +469,7 @@ Route::prefix('admin')->middleware(['auth', 'admin', 'admin.audit'])->name('admi
     Route::post('orders/{order}/rendix-refund', [OrderController::class, 'refundRendix'])
         ->name('orders.rendix-refund');
     Route::resource('clients', ClientController::class)->only(['index', 'show']);
+    Route::put('clients/{client}/birth-date', [ClientController::class, 'updateBirthDate'])->name('clients.birth-date.update');
     Route::get('clients/{client}/orders', [ClientController::class, 'orders'])->name('clients.orders');
     Route::get('clients/{client}/abandoned-carts', [ClientController::class, 'abandonedCarts'])->name('clients.abandoned-carts');
     Route::resource('abandoned-carts', \App\Http\Controllers\Admin\AbandonedCartControllerAdmin::class)

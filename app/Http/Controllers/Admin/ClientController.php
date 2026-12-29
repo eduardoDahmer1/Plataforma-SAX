@@ -52,6 +52,15 @@ class ClientController extends Controller
         return view('admin.clients.show', compact('client'));
     }
 
+    public function updateBirthDate(Request $request, User $client)
+    {
+        abort_unless($request->user()->isMasterAdmin(), 403);
+        $validated = $request->validate(['birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']]);
+        $client->update(['birth_date' => $validated['birth_date'] ?? null]);
+
+        return back()->with('success', 'Data de nascimento atualizada com sucesso.');
+    }
+
     public function orders(User $client)
     {
         $orders = $client->orders()

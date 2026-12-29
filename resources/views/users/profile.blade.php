@@ -63,6 +63,12 @@
                 <input type="email" name="email" class="form-control sax-input" value="{{ old('email', auth()->user()->email) }}" required>
             </div>
 
+            <div class="col-md-6 mb-3">
+                <label for="profile_birth_date" class="sax-label"><x-birth-date-label /></label>
+                <input id="profile_birth_date" type="date" name="birth_date" class="form-control sax-input" value="{{ old('birth_date', $user->birth_date?->format('Y-m-d')) }}" max="{{ now()->toDateString() }}" autocomplete="bday">
+                @error('birth_date') <small class="text-danger">{{ $message }}</small> @enderror
+            </div>
+
             <div class="col-md-12 mb-3">
                 <label class="sax-label">{{ __('messages.telefone') }}</label>
                 <div class="d-flex gap-2 sax-user-phone-row">

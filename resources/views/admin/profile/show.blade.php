@@ -31,6 +31,10 @@
                         <input id="admin-email" type="email" name="email" class="form-control" value="{{ old('email', $admin->email) }}" required>
                     </div>
                     <div class="mb-3">
+                        <label for="admin-birth-date" class="form-label">Data de nascimento</label>
+                        <input id="admin-birth-date" type="date" name="birth_date" class="form-control" value="{{ old('birth_date', $admin->birth_date?->format('Y-m-d')) }}" max="{{ now()->toDateString() }}" autocomplete="bday">
+                    </div>
+                    <div class="mb-3">
                         <label for="admin-photo" class="form-label fw-bold">Foto de perfil</label>
                         <input id="admin-photo" type="file" name="profile_photo" class="form-control" accept="image/jpeg,image/png,image/webp">
                         <div class="form-text">JPG, PNG ou WebP de até 5 MB. A foto será centralizada, recortada em 1:1 e otimizada automaticamente.</div>

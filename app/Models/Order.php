@@ -22,6 +22,7 @@ class Order extends Model
         'payment_card_country',
         'deposit_receipt',
         'name',
+        'birth_date',
         'document',
         'document_type',
         'email',
@@ -121,6 +122,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'birth_date' => 'date',
         'payment_failed_at' => 'datetime',
         'read_at' => 'datetime',
         'refund_requested_at' => 'datetime',

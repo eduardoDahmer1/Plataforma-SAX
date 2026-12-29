@@ -13,6 +13,12 @@
                     value="{{ old('name') ?? auth()->user()->name }}" autocomplete="name" required>
             </div>
 
+            <div class="col-md-6 sax-input-group">
+                <label for="checkout_birth_date"><x-birth-date-label /></label>
+                <input id="checkout_birth_date" type="date" name="birth_date" class="sax-form-control" value="{{ old('birth_date', auth()->user()->birth_date?->format('Y-m-d')) }}" max="{{ now()->toDateString() }}" autocomplete="bday">
+                @error('birth_date') <small class="text-danger">{{ $message }}</small> @enderror
+            </div>
+
             @php
                 $checkoutDocumentType = old('document_type', auth()->user()->document_type
                     ?: \App\Support\CustomerDocument::inferType(null, auth()->user()->document, auth()->user()->phone_country));

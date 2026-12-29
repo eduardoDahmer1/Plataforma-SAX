@@ -79,6 +79,12 @@
                         @enderror
                     </div>
 
+                    <div class="form-group">
+                        <label for="birth_date"><x-birth-date-label /></label>
+                        <input id="birth_date" type="date" name="birth_date" class="form-input" value="{{ old('birth_date') }}" max="{{ now()->toDateString() }}" autocomplete="bday">
+                        @error('birth_date') <div class="sax-auth-field-error">{{ $message }}</div> @enderror
+                    </div>
+
                     <div class="auth-section-label">Senha de acesso</div>
 
                     <div class="form-group">

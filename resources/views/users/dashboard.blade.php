@@ -54,6 +54,7 @@
 
             $fields = [
                 ['label' => __('messages.label_nome'), 'value' => $u->name, 'icon' => 'user'],
+                ['label' => trim(view('components.birth-date-label')->render()), 'value' => $u->birth_date?->format('d/m/Y'), 'icon' => 'calendar'],
                 ['label' => __('messages.label_email'), 'value' => $u->email, 'icon' => 'envelope'],
                 ['label' => __('messages.label_telefone'), 'value' => ($u->phone_country ? '+'.$u->phone_country : '') . ' ' . $u->phone_number, 'icon' => 'phone'],
                 ['label' => __('messages.label_documento'), 'value' => $dashboardDocument, 'icon' => 'id-card'],

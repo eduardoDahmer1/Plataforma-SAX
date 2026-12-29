@@ -26,6 +26,7 @@ class ProfileController extends Controller
     {
         $admin = $request->user();
         $validated = $request->validate([
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin->getKey())],
             'profile_photo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
@@ -34,6 +35,7 @@ class ProfileController extends Controller
 
         try {
             $admin->update([
+                'birth_date' => $request->has('birth_date') ? ($validated['birth_date'] ?? null) : $admin->birth_date,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
             ]);

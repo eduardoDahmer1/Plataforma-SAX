@@ -49,6 +49,7 @@ class RegisteredUserController extends Controller
         ]);
 
         $validator = Validator::make($request->all(), [
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'string', 'lowercase', 'email:rfc', 'max:255', 'unique:'.User::class],
             'document_type' => ['required', 'string', 'in:'.implode(',', CustomerDocument::types())],
@@ -122,6 +123,7 @@ class RegisteredUserController extends Controller
 
         try {
             $user = User::create([
+                'birth_date' => $validated['birth_date'] ?? null,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'document' => $validated['document'],

@@ -34,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = [
         'name',
+        'birth_date',
         'email',
         'password',
         'user_type',
@@ -61,6 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     protected $casts = [
+        'birth_date' => 'date',
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
